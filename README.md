@@ -24,7 +24,7 @@ Your personality, in a little world. Stages 1, 3, 4 and 7: app shell, boutique e
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): AI miniatures (Stage 5) (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
+Not yet built (on purpose): AI miniatures (Stage 5), Wrapped (Stage 8), accounts and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 
