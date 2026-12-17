@@ -1,0 +1,58 @@
+# My Life Boutique
+
+Your personality, in a little world. Stage 1: the working app shell.
+
+## What works in Stage 1
+
+- Onboarding: name your boutique, pick a look, pick interests, start with or without sample items.
+- Home: the layered miniature boutique (facade, awning, live name sign, shelves, table, decor), each item tappable.
+- Collections: library grid, search, category and favourite filters, custom collections (create, rename, delete).
+- Collectible detail: miniature and photo side by side, memory, favourite, edit, place on or take off the shelf, delete.
+- Me: name and look, privacy summary, remove sample items, export data (JSON), delete everything.
+- Everything is saved on the device (IndexedDB) and survives reloads.
+- Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
+
+Not yet built (on purpose): photo capture (Stage 4), AI miniatures (Stage 5), drag-and-drop editor (Stage 3),
+Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
+
+## Put it online with GitHub Pages (works from an iPad)
+
+1. On github.com create a new repository, e.g. `my-life-boutique`.
+2. Upload the contents of this folder (Add file → Upload files). Keep the `.github` folder: it holds the build script.
+   On iPad, if Safari hides the `.github` folder, create the file `.github/workflows/deploy.yml` with
+   Add file → Create new file and paste its contents.
+3. In the repository: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+4. Open the **Actions** tab. The "Deploy to GitHub Pages" run takes about a minute. A green tick means the app
+   passed its type check and built. The link appears in the run summary
+   (usually `https://<your-username>.github.io/my-life-boutique/`).
+5. On iPhone or iPad, open the link in Safari → Share → Add to Home Screen.
+
+Every later upload to `main` rebuilds and republishes automatically.
+
+## Running it on a computer (optional)
+
+```bash
+npm install
+npm run dev        # local preview with live reload
+npm run build      # type check + production build into dist/
+```
+
+## Project structure
+
+```
+src/
+  domain/     data types, categories, themes and the room layout (no React)
+  data/       IndexedDB wrapper, repositories, sample data
+  state/      the app store: all actions that change data
+  ui/         design tokens, global styles, shared components
+  assets/     sample miniature illustrations (placeholders)
+  features/   screens: onboarding, home, boutique, collections, capture, profile
+```
+
+Rule of thumb: screens call `actions` from the store; only `data/` touches storage. In Stage 9 a cloud
+repository can replace the local one without changing any screen.
+
+## Changing the look
+
+All colours, fonts, spacing and motion live in `src/ui/tokens.css`. The boutique's three looks are in
+`src/domain/themes.ts`, together with the shelf slot positions.
