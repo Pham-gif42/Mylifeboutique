@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { CATEGORIES } from '../../domain/categories';
+import { THEMES } from '../../domain/themes';
+import { useStore } from '../../state/AppStore';
+import { Button, Chip } from '../../ui/components/Button';
+import { Sheet } from '../../ui/components/Sheet';
+import { MiniatureImage } from '../../ui/components/MiniatureImage';
+import { BoutiqueStage } from '../boutique/BoutiqueStage';
+
+export function HomeScreen() {
+  const { state, actions } = useStore();
+  const { profile, room, collectibles } = state;
+  if (!profile || !room) return null;
+
+  const recent = collectibles.slice(0, 8);
+  const usedCategories = CATEGORIES.filter((c) => collectibles.some((i) => i.category === c.id));
+  const hasSamples = collectibles.some((c) => c.artSource === 'sample');
+
+  return (
+    <main className="screen home">
+      <header className="home-head">
+        <div>
+          <p className="eyebrow">My Life Boutique</p>
+          <h1 className="display">{profile.boutiqueName}</h1>
+        </div>
+        <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
+          Arrange
+        </Button>
+      </header>
+
+      <section className="stage-wrap reveal" aria-label="Your boutique">
+        <BoutiqueStage
+          room={room}
+          boutiqueName={profile.boutiqueName}
+          collectibles={collectibles}
+          onSelect={(id) => actions.openSheet({ type: 'collectible', id })}
+        />
+        {room.placements.length === 0 && (
+          <div className="stage-empty">
+            <p className="display-sm">Your shelves are waiting</p>
+            <p className="muted small">
+              {collectibles.length > 0
+                ? 'Put your treasures on display.'
+                : 'Capturing your own objects arrives in the next stages.'}
+            </p>
+            {collectibles.length > 0 && <Button onClick={() => actions.openSheet({ type: 'editor' })}>Arrange shelves</Button>}
+          </div>
+        )}
+      </section>
+
+      {hasSamples && (
+        <p className="notice">
+          You’re seeing <strong>sample items</strong> drawn for this demo, not AI results.{' '}
+          <button type="button" className="link" onClick={() => actions.go('profile')}>Manage samples</button>
+        </p>
+      )}
+
+      {recent.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="h2">Recently collected</h2>
+            <button type="button" className="link" onClick={() => actions.go('collections')}>See all</button>
+          </div>
+          <div className="strip" role="list">
+            {recent.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="listitem"
+                className="strip-item"
+                onClick={() => actions.openSheet({ type: 'collectible', id: c.id })}
+              >
+                <MiniatureImage item={c} badge={false} />
+                <span className="strip-name">{c.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {usedCategories.length > 0 && (
+        <section className="section">
+          <h2 className="h2">Browse by category</h2>
+          <div className="chips">
+            {usedCategories.map((c) => (
+              <Chip
+                key={c.id}
+                label={c.label}
+                tint={c.tint}
+                onClick={() => {
+                  actions.setFilter({ category: c.id, favoritesOnly: false, query: '', collectionId: null });
+                  actions.go('collections');
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+export function CustomizeSheet() {
+  const { state, actions } = useStore();
+  const [name, setName] = useState(state.profile?.boutiqueName ?? '');
+  if (!state.profile || !state.room) return null;
+  const current = state.room.themeId;
+
+  return (
+    <Sheet title="Name and look" onClose={actions.closeSheet}>
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const trimmed = name.trim();
+          if (trimmed) await actions.updateProfile({ boutiqueName: trimmed });
+          actions.closeSheet();
+        }}
+      >
+        <label className="field">
+          <span className="field-label">Boutique name</span>
+          <input className="input" value={name} maxLength={28} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <fieldset className="field">
+          <legend className="field-label">Look</legend>
+          <div className="swatches">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`swatch${current === t.id ? ' swatch-on' : ''}`}
+                aria-pressed={current === t.id}
+                onClick={() => void actions.setTheme(t.id)}
+              >
+                <span className="swatch-dot" style={{ background: t.furniture.awning }} />
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <p className="muted small">To move items, change colours or shelves, use Arrange on the Home screen.</p>
+        <Button type="submit" block>Done</Button>
+      </form>
+    </Sheet>
+  );
+}

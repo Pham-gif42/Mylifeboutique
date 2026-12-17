@@ -1,8 +1,12 @@
 # My Life Boutique
 
-Your personality, in a little world. Stage 1: the working app shell.
+Your personality, in a little world. Stages 1 and 3: the app shell and the interactive boutique editor.
 
-## What works in Stage 1
+## What works now
+
+- **Arrange** (Stage 3): drag items from the tray onto shelves, between shelves (swaps), or back to the tray;
+  or tap an item and then tap a spot. Undo, Reset (back to last save), Clear, wall, floor, awning and shelf
+  colours, ready-made looks. Changes are a draft until Save; Cancel asks before throwing changes away.
 
 - Onboarding: name your boutique, pick a look, pick interests, start with or without sample items.
 - Home: the layered miniature boutique (facade, awning, live name sign, shelves, table, decor), each item tappable.
@@ -12,8 +16,7 @@ Your personality, in a little world. Stage 1: the working app shell.
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): photo capture (Stage 4), AI miniatures (Stage 5), drag-and-drop editor (Stage 3),
-Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
+Not yet built (on purpose): photo capture (Stage 4), AI miniatures (Stage 5), Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 

@@ -1,0 +1,73 @@
+/* My Life Boutique design tokens. Change colours here and the whole app follows. */
+:root {
+  /* Palette from the product brief */
+  --ivory: #fff8ee;
+  --powder-pink: #e8b4ba;
+  --dusty-rose: #d68c9b;
+  --sage: #bbc6a8;
+  --butter: #f7e5ac;
+  --caramel: #a77d64;
+  --cocoa: #5b4038;
+
+  /* Derived surfaces */
+  --paper: #fffdf8;
+  --blush: #fbeeee;
+  --line: rgba(91, 64, 56, 0.12);
+  --line-strong: rgba(91, 64, 56, 0.22);
+  --cocoa-soft: rgba(91, 64, 56, 0.66);
+  --cocoa-faint: rgba(91, 64, 56, 0.45);
+
+  /* Semantic */
+  --bg: var(--ivory);
+  --surface: var(--paper);
+  --text: var(--cocoa);
+  --text-soft: var(--cocoa-soft);
+  --accent: var(--dusty-rose);
+  --accent-text: #a5576a; /* dusty rose darkened for 4.5:1 contrast on ivory */
+  --danger: #b4505c;
+
+  /* Type */
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-body: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: 2.125rem;
+
+  /* Shape and depth */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 1px 2px rgba(91, 64, 56, 0.06), 0 6px 18px rgba(91, 64, 56, 0.08);
+  --shadow-lift: 0 2px 4px rgba(91, 64, 56, 0.08), 0 14px 32px rgba(91, 64, 56, 0.14);
+
+  /* Spacing (8-point) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Motion */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-med: 320ms;
+  --dur-slow: 700ms;
+
+  --tabbar-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+}

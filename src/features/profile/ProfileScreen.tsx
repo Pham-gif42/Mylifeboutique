@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../../state/AppStore';
+import { Button } from '../../ui/components/Button';
+import { ConfirmInline } from '../../ui/components/Sheet';
+
+const APP_VERSION = '0.1.0 · Stage 1';
+
+export function ProfileScreen() {
+  const { state, actions } = useStore();
+  const [confirm, setConfirm] = useState<'samples' | 'everything' | null>(null);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  const { profile, collectibles, collections, room } = state;
+
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
+  }, []);
+
+  if (!profile) return null;
+  const sampleCount = collectibles.filter((c) => c.artSource === 'sample').length;
+
+  const download = async () => {
+    const blob = await actions.exportData();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `my-life-boutique-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    actions.toast('Your data file is downloading.');
+  };
+
+  return (
+    <main className="screen">
+      <header className="screen-head">
+        <h1 className="display">Me</h1>
+        <p className="muted">{profile.boutiqueName}</p>
+      </header>
+
+      <section className="panel">
+        <h2 className="h2">Your boutique</h2>
+        <p className="muted small">
+          {collectibles.length} treasures · {collections.length} collections · {room?.placements.length ?? 0} on the shelves
+        </p>
+        <Button variant="secondary" icon="brush" onClick={() => actions.openSheet({ type: 'customize' })}>
+          Name and look
+        </Button>
+      </section>
+
+      <section className="panel">
+        <h2 className="h2">Privacy</h2>
+        <ul className="facts">
+          <li>Everything is private and saved only on this device.</li>
+          <li>No account, no tracking, nothing published.</li>
+          <li>
+            AI processing: <strong>off</strong>. When AI arrives (Stage 5) you will be asked before any photo leaves your
+            phone.
+          </li>
+          <li>
+            Storage protection:{' '}
+            {persisted === null ? 'not reported by this browser' : persisted ? 'on' : 'not yet granted'}. On iPhone, adding
+            the app to your Home Screen helps keep your data.
+          </li>
+        </ul>
+      </section>
+
+      {sampleCount > 0 && (
+        <section className="panel">
+          <h2 className="h2">Sample items</h2>
+          <p className="muted small">
+            {sampleCount} sample miniatures are shown so you can try the app. They are illustrations, not AI results.
+          </p>
+          {confirm === 'samples' ? (
+            <ConfirmInline
+              message={`Remove all ${sampleCount} sample items? Your own items stay.`}
+              confirmLabel="Remove samples"
+              onCancel={() => setConfirm(null)}
+              onConfirm={async () => {
+                await actions.removeSamples();
+                setConfirm(null);
+              }}
+            />
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirm('samples')}>Remove sample items</Button>
+          )}
+        </section>
+      )}
+
+      <section className="panel">
+        <h2 className="h2">Your data</h2>
+        <p className="muted small">Download a copy of your boutique, collections and memories as a file.</p>
+        <Button variant="secondary" icon="download" onClick={() => void download()}>Export my data</Button>
+      </section>
+
+      <section className="panel panel-danger">
+        <h2 className="h2">Delete everything</h2>
+        <p className="muted small">Removes your boutique, every collectible, photo and memory from this device.</p>
+        {confirm === 'everything' ? (
+          <ConfirmInline
+            message="Delete everything on this device? This can’t be undone."
+            confirmLabel="Delete everything"
+            onCancel={() => setConfirm(null)}
+            onConfirm={() => void actions.deleteEverything()}
+          />
+        ) : (
+          <Button variant="danger" icon="trash" onClick={() => setConfirm('everything')}>Delete everything</Button>
+        )}
+      </section>
+
+      <p className="fineprint">My Life Boutique {APP_VERSION}</p>
+    </main>
+  );
+}
