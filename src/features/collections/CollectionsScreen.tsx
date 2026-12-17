@@ -155,7 +155,7 @@ export function CollectionsScreen() {
           <p className="display-sm">{collectibles.length === 0 ? 'Your collection is empty' : 'Nothing matches'}</p>
           <p className="muted small">
             {collectibles.length === 0
-              ? 'Photo capture arrives in Stage 4. Until then, sample items can be added back by deleting everything in Me.'
+              ? 'Tap Capture to add your first treasure from a photo.'
               : 'Try another filter.'}
           </p>
           {filtersOn && (

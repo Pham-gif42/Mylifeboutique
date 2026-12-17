@@ -1181,3 +1181,156 @@ textarea.input {
   z-index: 300;
   filter: drop-shadow(0 12px 14px rgba(91, 64, 56, 0.25));
 }
+
+/* ---------- Stage 4: capture ---------- */
+.file-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.file-btn.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.file-btn:focus-within {
+  outline: 2.5px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.row-end {
+  justify-content: flex-end;
+}
+.notice-error {
+  background: #fff1f1;
+  color: var(--danger);
+}
+.crop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.crop-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--cocoa);
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.crop-frame img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.crop-guide {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) 33.33%, transparent calc(33.33% + 0.5px)),
+    linear-gradient(to right, transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) 66.66%, transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) 33.33%, transparent calc(33.33% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) 66.66%, transparent calc(66.66% + 0.5px));
+  pointer-events: none;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.crop-zoom input {
+  flex: 1;
+  accent-color: var(--cocoa);
+  height: 44px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.compare figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.compare figcaption {
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.compare-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+.compare-result {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 40% 35%, #fff, var(--blush));
+  padding: 14%;
+}
+.styles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s3);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  font-size: var(--fs-sm);
+}
+.style-on {
+  border-color: var(--cocoa);
+  box-shadow: var(--shadow-soft);
+}
+.style-off {
+  opacity: 0.55;
+}
+.details-thumb {
+  width: 120px;
+  margin: 0 auto;
+}
+
+/* A photo collectible: a little framed print with a soft shadow */
+.cutout {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.cutout img {
+  width: 82%;
+  height: 82%;
+  object-fit: cover;
+  border-radius: 14%;
+  border: 4px solid #fffdf8;
+  box-shadow: 0 1px 2px rgba(91, 64, 56, 0.18), 0 6px 10px rgba(91, 64, 56, 0.16);
+  transform: rotate(-2deg);
+}
+.stage .cutout img {
+  border-width: 2px;
+}

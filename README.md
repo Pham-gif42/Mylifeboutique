@@ -1,9 +1,13 @@
 # My Life Boutique
 
-Your personality, in a little world. Stages 1 and 3: the app shell and the interactive boutique editor.
+Your personality, in a little world. Stages 1, 3 and 4: app shell, boutique editor and photo capture.
 
 ## What works now
 
+- **Capture** (Stage 4): take a photo or choose one, frame it (drag, pinch, zoom slider), preview it, add name,
+  category, date, memory and place, and save. It can go straight onto a shelf. Photos are resized to 1600 px and
+  hidden metadata (GPS location etc.) is removed. Until AI arrives (Stage 5) the collectible is a framed
+  "photo cutout", labelled "Photo".
 - **Arrange** (Stage 3): drag items from the tray onto shelves, between shelves (swaps), or back to the tray;
   or tap an item and then tap a spot. Undo, Reset (back to last save), Clear, wall, floor, awning and shelf
   colours, ready-made looks. Changes are a draft until Save; Cancel asks before throwing changes away.
@@ -16,7 +20,7 @@ Your personality, in a little world. Stages 1 and 3: the app shell and the inter
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): photo capture (Stage 4), AI miniatures (Stage 5), Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
+Not yet built (on purpose): AI miniatures (Stage 5), Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 

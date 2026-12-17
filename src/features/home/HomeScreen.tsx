@@ -39,18 +39,20 @@ export function HomeScreen() {
           <div className="stage-empty">
             <p className="display-sm">Your shelves are waiting</p>
             <p className="muted small">
-              {collectibles.length > 0
-                ? 'Put your treasures on display.'
-                : 'Capturing your own objects arrives in the next stages.'}
+              {collectibles.length > 0 ? 'Put your treasures on display.' : 'Photograph something you love to begin.'}
             </p>
-            {collectibles.length > 0 && <Button onClick={() => actions.openSheet({ type: 'editor' })}>Arrange shelves</Button>}
+            {collectibles.length > 0 ? (
+              <Button onClick={() => actions.openSheet({ type: 'editor' })}>Arrange shelves</Button>
+            ) : (
+              <Button icon="capture" onClick={() => actions.go('capture')}>Capture</Button>
+            )}
           </div>
         )}
       </section>
 
       {hasSamples && (
         <p className="notice">
-          You’re seeing <strong>sample items</strong> drawn for this demo, not AI results.{' '}
+          Items marked <strong>Sample</strong> are example drawings, not AI results.{' '}
           <button type="button" className="link" onClick={() => actions.go('profile')}>Manage samples</button>
         </p>
       )}
