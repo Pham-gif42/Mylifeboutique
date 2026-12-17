@@ -1,0 +1,375 @@
+// The app store: one place that holds the user's data in memory and saves every change.
+// Screens read `state` and call `actions`; they never touch IndexedDB directly.
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import type { ReactNode } from 'react';
+import type { BoutiqueRoom, CategoryId, Collectible, Collection, ID, ThemeId, UserProfile } from '../domain/types';
+import { newId, nowISO } from '../domain/ids';
+import { layoutById, themeById } from '../domain/themes';
+import { localRepository as repo } from '../data/repositories';
+import type { Repository } from '../data/repositories';
+import { requestPersistentStorage } from '../data/db';
+import {
+  createProfile,
+  createRoom,
+  createSampleCollection,
+  createSampleCollectibles,
+} from '../data/sampleData';
+
+export type Tab = 'home' | 'collections' | 'capture' | 'profile';
+
+export type Sheet =
+  | { type: 'collectible'; id: ID }
+  | { type: 'customize' }
+  | null;
+
+export interface LibraryFilter {
+  category: CategoryId | 'all';
+  favoritesOnly: boolean;
+  query: string;
+  collectionId: ID | null;
+}
+
+export interface AppState {
+  status: 'loading' | 'ready' | 'error';
+  error: string | null;
+  profile: UserProfile | null;
+  collectibles: Collectible[];
+  collections: Collection[];
+  room: BoutiqueRoom | null;
+  tab: Tab;
+  sheet: Sheet;
+  filter: LibraryFilter;
+  toast: string | null;
+}
+
+const initialFilter: LibraryFilter = { category: 'all', favoritesOnly: false, query: '', collectionId: null };
+
+const initialState: AppState = {
+  status: 'loading',
+  error: null,
+  profile: null,
+  collectibles: [],
+  collections: [],
+  room: null,
+  tab: 'home',
+  sheet: null,
+  filter: initialFilter,
+  toast: null,
+};
+
+type Action =
+  | { type: 'hydrated'; profile: UserProfile | null; collectibles: Collectible[]; collections: Collection[]; room: BoutiqueRoom | null }
+  | { type: 'failed'; error: string }
+  | { type: 'profile'; profile: UserProfile | null }
+  | { type: 'collectibles'; collectibles: Collectible[] }
+  | { type: 'collections'; collections: Collection[] }
+  | { type: 'room'; room: BoutiqueRoom | null }
+  | { type: 'tab'; tab: Tab }
+  | { type: 'sheet'; sheet: Sheet }
+  | { type: 'filter'; filter: Partial<LibraryFilter> }
+  | { type: 'toast'; message: string | null }
+  | { type: 'reset' };
+
+function reducer(state: AppState, action: Action): AppState {
+  switch (action.type) {
+    case 'hydrated':
+      return { ...state, status: 'ready', profile: action.profile, collectibles: action.collectibles, collections: action.collections, room: action.room };
+    case 'failed':
+      return { ...state, status: 'error', error: action.error };
+    case 'profile':
+      return { ...state, profile: action.profile };
+    case 'collectibles':
+      return { ...state, collectibles: action.collectibles };
+    case 'collections':
+      return { ...state, collections: action.collections };
+    case 'room':
+      return { ...state, room: action.room };
+    case 'tab':
+      return { ...state, tab: action.tab, sheet: null };
+    case 'sheet':
+      return { ...state, sheet: action.sheet };
+    case 'filter':
+      return { ...state, filter: { ...state.filter, ...action.filter } };
+    case 'toast':
+      return { ...state, toast: action.message };
+    case 'reset':
+      return { ...initialState, status: 'ready' };
+    default:
+      return state;
+  }
+}
+
+const byNewest = (a: Collectible, b: Collectible) =>
+  b.collectedOn.localeCompare(a.collectedOn) || b.createdAt.localeCompare(a.createdAt);
+
+export function createActions(get: () => AppState, dispatch: (a: Action) => void, r: Repository = repo) {
+  const say = (message: string) => dispatch({ type: 'toast', message });
+
+  /** Runs a save; if it fails, the in-memory state is left unchanged and the user is told. */
+  const guarded = async (work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch (err) {
+      console.error(err);
+      say('Sorry, that change could not be saved on this device.');
+    }
+  };
+
+  const setCollectibles = async (next: Collectible[]) => {
+    dispatch({ type: 'collectibles', collectibles: [...next].sort(byNewest) });
+  };
+
+  const saveRoom = async (room: BoutiqueRoom) => {
+    const next = { ...room, updatedAt: nowISO() };
+    await r.saveRoom(next);
+    dispatch({ type: 'room', room: next });
+  };
+
+  const api = {
+    async load() {
+      try {
+        const snap = await r.loadSnapshot();
+        dispatch({
+          type: 'hydrated',
+          profile: snap.profile,
+          collectibles: [...snap.collectibles].sort(byNewest),
+          collections: snap.collections,
+          room: snap.rooms[0] ?? null,
+        });
+      } catch (err) {
+        dispatch({ type: 'failed', error: err instanceof Error ? err.message : 'Could not load your boutique.' });
+      }
+    },
+
+    completeOnboarding(input: { boutiqueName: string; themeId: ThemeId; interests: CategoryId[]; withSamples: boolean }) {
+      return guarded(async () => {
+        const profile = createProfile(input);
+        let items: Collectible[] = [];
+        let slots: Record<string, string> = {};
+        let collections: Collection[] = [];
+        if (input.withSamples) {
+          ({ items, slots } = createSampleCollectibles(profile.id));
+          collections = [createSampleCollection(profile.id, items)];
+        }
+        const room = createRoom(profile.id, input.themeId, slots);
+        await r.saveCollectibles(items);
+        await r.saveCollections(collections);
+        await r.saveRoom(room);
+        await r.saveProfile(profile);
+        void requestPersistentStorage();
+        dispatch({ type: 'hydrated', profile, collectibles: items.sort(byNewest), collections, room });
+        dispatch({ type: 'tab', tab: 'home' });
+      });
+    },
+
+    updateProfile(patch: Partial<UserProfile>) {
+      return guarded(async () => {
+        const current = get().profile;
+        if (!current) return;
+        const next = { ...current, ...patch };
+        await r.saveProfile(next);
+        dispatch({ type: 'profile', profile: next });
+      });
+    },
+
+    updateCollectible(id: ID, patch: Partial<Collectible>) {
+      return guarded(async () => {
+        const list = get().collectibles;
+        const current = list.find((c) => c.id === id);
+        if (!current) return;
+        const next = { ...current, ...patch, id, updatedAt: nowISO() };
+        await r.saveCollectibles([next]);
+        await setCollectibles(list.map((c) => (c.id === id ? next : c)));
+      });
+    },
+
+    toggleFavorite(id: ID) {
+      const c = get().collectibles.find((x) => x.id === id);
+      if (c) return api.updateCollectible(id, { favorite: !c.favorite });
+      return Promise.resolve();
+    },
+
+    deleteCollectible(id: ID) {
+      return guarded(async () => {
+        const s = get();
+        const target = s.collectibles.find((c) => c.id === id);
+        if (!target) return;
+        const blobIds = [target.originalImage, target.generatedImage]
+          .filter((img): img is Extract<NonNullable<Collectible['originalImage']>, { kind: 'blob' }> => img?.kind === 'blob')
+          .map((img) => img.blobId);
+        const touched = s.collections
+          .filter((cl) => cl.collectibleIds.includes(id))
+          .map((cl) => ({
+            ...cl,
+            collectibleIds: cl.collectibleIds.filter((x) => x !== id),
+            coverCollectibleId: cl.coverCollectibleId === id ? undefined : cl.coverCollectibleId,
+          }));
+        await r.deleteCollectible(id);
+        await r.deleteBlobs(blobIds);
+        await r.saveCollections(touched);
+        if (s.room && s.room.placements.some((p) => p.collectibleId === id)) {
+          await saveRoom({ ...s.room, placements: s.room.placements.filter((p) => p.collectibleId !== id) });
+        }
+        dispatch({ type: 'collections', collections: s.collections.map((cl) => touched.find((t) => t.id === cl.id) ?? cl) });
+        await setCollectibles(get().collectibles.filter((c) => c.id !== id));
+        dispatch({ type: 'sheet', sheet: null });
+        say(`“${target.name}” was deleted.`);
+      });
+    },
+
+    /** Puts an item on the first free shelf slot. Full drag-and-drop editing comes in Stage 3. */
+    placeInBoutique(id: ID) {
+      return guarded(async () => {
+        const room = get().room;
+        if (!room) return;
+        if (room.placements.some((p) => p.collectibleId === id)) return;
+        const taken = new Set(room.placements.map((p) => p.slotId));
+        const free = layoutById(room.layoutId).slots.find((s) => !taken.has(s.id));
+        if (!free) {
+          say('Your shelves are full. Take something off first.');
+          return;
+        }
+        await saveRoom({ ...room, placements: [...room.placements, { slotId: free.id, collectibleId: id }] });
+        say('Placed in your boutique.');
+      });
+    },
+
+    removeFromBoutique(id: ID) {
+      return guarded(async () => {
+        const room = get().room;
+        if (!room) return;
+        await saveRoom({ ...room, placements: room.placements.filter((p) => p.collectibleId !== id) });
+        say('Taken off the shelf. It stays in your collection.');
+      });
+    },
+
+    setTheme(themeId: ThemeId) {
+      return guarded(async () => {
+        const { room, profile } = get();
+        if (!room || !profile) return;
+        await saveRoom({ ...room, themeId, furniture: { ...themeById(themeId).furniture } });
+        const nextProfile = { ...profile, themeId };
+        await r.saveProfile(nextProfile);
+        dispatch({ type: 'profile', profile: nextProfile });
+      });
+    },
+
+    createCollection(name: string) {
+      return guarded(async () => {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        const cl: Collection = { id: newId('cl'), ownerId: 'me', name: trimmed, description: '', collectibleIds: [], createdAt: nowISO() };
+        await r.saveCollections([cl]);
+        dispatch({ type: 'collections', collections: [...get().collections, cl] });
+        say(`Collection “${trimmed}” created.`);
+      });
+    },
+
+    renameCollection(id: ID, name: string) {
+      return guarded(async () => {
+        const trimmed = name.trim();
+        const cl = get().collections.find((c) => c.id === id);
+        if (!cl || !trimmed) return;
+        const next = { ...cl, name: trimmed };
+        await r.saveCollections([next]);
+        dispatch({ type: 'collections', collections: get().collections.map((c) => (c.id === id ? next : c)) });
+      });
+    },
+
+    deleteCollection(id: ID) {
+      return guarded(async () => {
+        await r.deleteCollection(id);
+        dispatch({ type: 'collections', collections: get().collections.filter((c) => c.id !== id) });
+        if (get().filter.collectionId === id) dispatch({ type: 'filter', filter: { collectionId: null } });
+        say('Collection deleted. Its items are still in your library.');
+      });
+    },
+
+    toggleInCollection(collectionId: ID, collectibleId: ID) {
+      return guarded(async () => {
+        const cl = get().collections.find((c) => c.id === collectionId);
+        if (!cl) return;
+        const has = cl.collectibleIds.includes(collectibleId);
+        const ids = has ? cl.collectibleIds.filter((x) => x !== collectibleId) : [...cl.collectibleIds, collectibleId];
+        const next = { ...cl, collectibleIds: ids, coverCollectibleId: cl.coverCollectibleId && ids.includes(cl.coverCollectibleId) ? cl.coverCollectibleId : ids[0] };
+        await r.saveCollections([next]);
+        dispatch({ type: 'collections', collections: get().collections.map((c) => (c.id === collectionId ? next : c)) });
+      });
+    },
+
+    /** Removes all sample items and switches demo mode off. */
+    removeSamples() {
+      return guarded(async () => {
+        const s = get();
+        const sampleIds = new Set(s.collectibles.filter((c) => c.artSource === 'sample').map((c) => c.id));
+        for (const id of sampleIds) await r.deleteCollectible(id);
+        const collections = s.collections.map((cl) => ({ ...cl, collectibleIds: cl.collectibleIds.filter((x) => !sampleIds.has(x)) }));
+        await r.saveCollections(collections);
+        if (s.room) await saveRoom({ ...s.room, placements: s.room.placements.filter((p) => !sampleIds.has(p.collectibleId)) });
+        dispatch({ type: 'collections', collections });
+        await setCollectibles(s.collectibles.filter((c) => !sampleIds.has(c.id)));
+        if (s.profile) {
+          const profile = { ...s.profile, demoMode: false };
+          await r.saveProfile(profile);
+          dispatch({ type: 'profile', profile });
+        }
+        say('Sample items removed.');
+      });
+    },
+
+    async exportData(): Promise<Blob | null> {
+      try {
+        const data = await r.exportAll();
+        return new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      } catch {
+        say('Export failed. Please try again.');
+        return null;
+      }
+    },
+
+    deleteEverything() {
+      return guarded(async () => {
+        await r.wipe();
+        dispatch({ type: 'reset' });
+      });
+    },
+
+    go: (tab: Tab) => dispatch({ type: 'tab', tab }),
+    openSheet: (sheet: Sheet) => dispatch({ type: 'sheet', sheet }),
+    closeSheet: () => dispatch({ type: 'sheet', sheet: null }),
+    setFilter: (filter: Partial<LibraryFilter>) => dispatch({ type: 'filter', filter }),
+    clearToast: () => dispatch({ type: 'toast', message: null }),
+    toast: say,
+  };
+  return api;
+}
+
+export type Actions = ReturnType<typeof createActions>;
+
+const StoreContext = createContext<{ state: AppState; actions: Actions } | null>(null);
+
+export function AppStoreProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const ref = useRef(state);
+  ref.current = state;
+  // Keep `get()` current even between a dispatch and the next render.
+  const dispatchAndTrack = useCallback((a: Action) => {
+    ref.current = reducer(ref.current, a);
+    dispatch(a);
+  }, []);
+  const actions = useMemo(() => createActions(() => ref.current, dispatchAndTrack), [dispatchAndTrack]);
+
+  useEffect(() => {
+    void actions.load();
+  }, [actions]);
+
+  const value = useMemo(() => ({ state, actions }), [state, actions]);
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside <AppStoreProvider>');
+  return ctx;
+}
