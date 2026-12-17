@@ -3,7 +3,7 @@ import { useStore } from '../../state/AppStore';
 import { Button } from '../../ui/components/Button';
 import { ConfirmInline } from '../../ui/components/Sheet';
 
-const APP_VERSION = '0.1.0 · Stage 1';
+const APP_VERSION = '0.9.0';
 
 export function ProfileScreen() {
   const { state, actions } = useStore();

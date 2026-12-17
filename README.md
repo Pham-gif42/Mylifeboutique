@@ -1,9 +1,14 @@
 # My Life Boutique
 
-Your personality, in a little world. Stages 1, 3, 4, 7 and 8: app shell, boutique editor, photo capture, Social Studio and My Life Wrapped.
+Your personality, in a little world. Version 0.9: everything except AI miniatures (Stage 5) and accounts/friends (Stage 9), which need online services.
 
 ## What works now
 
+- **Works offline** (Stage 10): after the first visit the app opens and works without internet. Add it to your
+  Home Screen for the full app feel.
+- **Collections** (Stage 6): sort by newest, oldest, name or category; edit name, category, date, place and
+  memory; choose a collection's cover.
+- **Accessibility** (Stage 10): every control has a name, touch targets are at least 44 px, text meets 4.5:1 contrast.
 - **My Life Wrapped** (Stage 8): a story-style monthly recap from the card on Home, or Me → My Life Wrapped.
   Pages appear only when there is real content: cover, most collected category, favourites, places, memories,
   first and latest treasure, closing. Month picker, swipe or arrow keys, Replay, and Share my month (1080×1920).

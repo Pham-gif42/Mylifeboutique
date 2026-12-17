@@ -29,8 +29,8 @@ export const BACKGROUNDS: Record<BackgroundId, { label: string; base: string; sw
 };
 
 const COCOA = '#5B4038';
-const COCOA_SOFT = 'rgba(91,64,56,0.62)';
-const ROSE_TEXT = '#A5576A';
+const COCOA_SOFT = '#6A5047';
+const ROSE_TEXT = '#8F4357';
 
 export interface StudioItem {
   id: string;

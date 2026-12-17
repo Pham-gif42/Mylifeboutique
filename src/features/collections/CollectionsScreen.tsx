@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { CATEGORIES, categoryLabel } from '../../domain/categories';
 import { formatDate } from '../../domain/ids';
 import { useStore } from '../../state/AppStore';
+import type { LibrarySort } from '../../state/AppStore';
+import type { Collectible } from '../../domain/types';
 import { Button, Chip } from '../../ui/components/Button';
 import { ConfirmInline } from '../../ui/components/Sheet';
 import { MiniatureImage } from '../../ui/components/MiniatureImage';
@@ -20,13 +22,18 @@ export function CollectionsScreen() {
 
   const shown = useMemo(() => {
     const q = filter.query.trim().toLowerCase();
-    return collectibles.filter((c) => {
+    const list = collectibles.filter((c) => {
       if (filter.category !== 'all' && c.category !== filter.category) return false;
       if (filter.favoritesOnly && !c.favorite) return false;
       if (activeCollection && !activeCollection.collectibleIds.includes(c.id)) return false;
       if (q && !`${c.name} ${c.notes} ${categoryLabel(c.category)} ${c.location?.label ?? ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
+    const byName = (a: Collectible, b: Collectible) => a.name.localeCompare(b.name);
+    if (filter.sort === 'oldest') list.sort((a, b) => a.collectedOn.localeCompare(b.collectedOn) || byName(a, b));
+    else if (filter.sort === 'name') list.sort(byName);
+    else if (filter.sort === 'category') list.sort((a, b) => categoryLabel(a.category).localeCompare(categoryLabel(b.category)) || byName(a, b));
+    return list; // 'newest' is the store's own order
   }, [collectibles, filter, activeCollection]);
 
   const counts = useMemo(() => {
@@ -148,6 +155,21 @@ export function CollectionsScreen() {
             onClick={() => actions.setFilter({ category: filter.category === c.id ? 'all' : c.id })}
           />
         ))}
+      </div>
+
+      <div className="sort-row">
+        <span className="muted small">
+          {shown.length} shown
+        </span>
+        <label className="sort">
+          <span className="sr-only">Sort by</span>
+          <select value={filter.sort} onChange={(e) => actions.setFilter({ sort: e.target.value as LibrarySort })} aria-label="Sort by">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name A–Z</option>
+            <option value="category">Category</option>
+          </select>
+        </label>
       </div>
 
       {shown.length === 0 ? (

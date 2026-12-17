@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { categoryLabel } from '../../domain/categories';
-import { formatDate } from '../../domain/ids';
+import { CATEGORIES, categoryLabel } from '../../domain/categories';
+import type { CategoryId } from '../../domain/types';
+import { formatDate, todayLocal } from '../../domain/ids';
 import { useStore } from '../../state/AppStore';
 import { Button, Chip, IconButton } from '../../ui/components/Button';
 import { ConfirmInline, Sheet } from '../../ui/components/Sheet';
@@ -14,6 +15,9 @@ export function CollectibleSheet({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draftName, setDraftName] = useState(item?.name ?? '');
   const [draftNotes, setDraftNotes] = useState(item?.notes ?? '');
+  const [draftCategory, setDraftCategory] = useState<CategoryId>(item?.category ?? 'memories');
+  const [draftDate, setDraftDate] = useState(item?.collectedOn ?? todayLocal());
+  const [draftPlace, setDraftPlace] = useState(item?.location?.label ?? '');
   const photoUrl = useImageUrl(item?.originalImage);
 
   if (!item) return null;
@@ -59,13 +63,36 @@ export function CollectibleSheet({ id }: { id: string }) {
             className="stack"
             onSubmit={async (e) => {
               e.preventDefault();
-              await actions.updateCollectible(id, { name: draftName.trim() || item.name, notes: draftNotes });
+              const place = draftPlace.trim();
+              await actions.updateCollectible(id, {
+                name: draftName.trim() || item.name,
+                notes: draftNotes,
+                category: draftCategory,
+                collectedOn: draftDate || item.collectedOn,
+                location: place ? { ...item.location, label: place } : undefined,
+              });
               setEditing(false);
             }}
           >
             <label className="field">
               <span className="field-label">Name</span>
               <input className="input" value={draftName} maxLength={60} onChange={(e) => setDraftName(e.target.value)} />
+            </label>
+            <fieldset className="field">
+              <legend className="field-label">Category</legend>
+              <div className="chips">
+                {CATEGORIES.map((c) => (
+                  <Chip key={c.id} label={c.label} selected={draftCategory === c.id} onClick={() => setDraftCategory(c.id)} />
+                ))}
+              </div>
+            </fieldset>
+            <label className="field">
+              <span className="field-label">Date</span>
+              <input className="input" type="date" value={draftDate} max={todayLocal()} onChange={(e) => setDraftDate(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Place</span>
+              <input className="input" value={draftPlace} maxLength={60} onChange={(e) => setDraftPlace(e.target.value)} />
             </label>
             <label className="field">
               <span className="field-label">Your memory</span>
@@ -93,6 +120,13 @@ export function CollectibleSheet({ id }: { id: string }) {
                 />
               ))}
             </div>
+            {state.collections
+              .filter((cl) => cl.collectibleIds.includes(id) && cl.coverCollectibleId !== id)
+              .map((cl) => (
+                <button key={cl.id} type="button" className="link" onClick={() => void actions.setCollectionCover(cl.id, id)}>
+                  Use as cover of “{cl.name}”
+                </button>
+              ))}
           </div>
         )}
 
@@ -109,6 +143,9 @@ export function CollectibleSheet({ id }: { id: string }) {
               onClick={() => {
                 setDraftName(item.name);
                 setDraftNotes(item.notes);
+                setDraftCategory(item.category);
+                setDraftDate(item.collectedOn);
+                setDraftPlace(item.location?.label ?? '');
                 setEditing(true);
               }}
             >

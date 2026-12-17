@@ -29,7 +29,10 @@ export type Sheet =
   | { type: 'wrapped' }
   | null;
 
+export type LibrarySort = 'newest' | 'oldest' | 'name' | 'category';
+
 export interface LibraryFilter {
+  sort: LibrarySort;
   category: CategoryId | 'all';
   favoritesOnly: boolean;
   query: string;
@@ -49,7 +52,7 @@ export interface AppState {
   toast: string | null;
 }
 
-const initialFilter: LibraryFilter = { category: 'all', favoritesOnly: false, query: '', collectionId: null };
+const initialFilter: LibraryFilter = { sort: 'newest', category: 'all', favoritesOnly: false, query: '', collectionId: null };
 
 const initialState: AppState = {
   status: 'loading',
@@ -365,6 +368,17 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         dispatch({ type: 'collections', collections: get().collections.filter((c) => c.id !== id) });
         if (get().filter.collectionId === id) dispatch({ type: 'filter', filter: { collectionId: null } });
         say('Collection deleted. Its items are still in your library.');
+      });
+    },
+
+    setCollectionCover(collectionId: ID, collectibleId: ID) {
+      return guarded(async () => {
+        const cl = get().collections.find((c) => c.id === collectionId);
+        if (!cl || !cl.collectibleIds.includes(collectibleId)) return;
+        const next = { ...cl, coverCollectibleId: collectibleId };
+        await r.saveCollections([next]);
+        dispatch({ type: 'collections', collections: get().collections.map((c) => (c.id === collectionId ? next : c)) });
+        say(`Cover of “${cl.name}” updated.`);
       });
     },
 
