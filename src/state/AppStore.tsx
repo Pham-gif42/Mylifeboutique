@@ -26,6 +26,7 @@ export type Sheet =
   | { type: 'customize' }
   | { type: 'editor' }
   | { type: 'studio' }
+  | { type: 'wrapped' }
   | null;
 
 export interface LibraryFilter {

@@ -297,3 +297,60 @@ export function renderComposition(
   else if (scene) boutique(ctx, c, w, h, scene);
   if (c.signature) drawSignature(ctx, w, h);
 }
+
+/** A one-image summary of a month, for sharing from My Life Wrapped (Story size). */
+export function renderWrappedCard(
+  canvas: HTMLCanvasElement,
+  card: { eyebrow: string; title: string; stats: string; items: StudioItem[]; signature: boolean },
+) {
+  const w = 1080;
+  const h = 1920;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  background(ctx, w, h, 'gingham');
+  const c: Composition = {
+    template: 'favorites',
+    format: 'story',
+    title: card.title,
+    subtitle: card.eyebrow,
+    background: 'gingham',
+    showNames: false,
+    signature: card.signature,
+  };
+  let y = drawTitle(ctx, c, w, 170);
+  ctx.font = `600 34px ${BODY_FONT}`;
+  ctx.fillStyle = COCOA;
+  ctx.textAlign = 'center';
+  y += 76;
+  ctx.fillText(card.stats, w / 2, y);
+
+  const list = card.items.slice(0, 9);
+  const cols = list.length <= 4 ? 2 : 3;
+  const rows = Math.max(1, Math.ceil(list.length / cols));
+  const top = y + 70;
+  const bottom = h - (card.signature ? 140 : 90);
+  const gap = 26;
+  const cell = Math.min((w - 120 - gap * (cols - 1)) / cols, (bottom - top - gap * (rows - 1)) / rows);
+  const gridW = cols * cell + (cols - 1) * gap;
+  const gridH = rows * cell + (rows - 1) * gap;
+  const y0 = top + (bottom - top - gridH) / 2;
+  list.forEach((item, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const inRow = Math.min(cols, list.length - row * cols);
+    const x = (w - gridW) / 2 + ((cols - inRow) * (cell + gap)) / 2 + col * (cell + gap);
+    const yy = y0 + row * (cell + gap);
+    ctx.save();
+    ctx.shadowColor = 'rgba(91,64,56,0.10)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    roundRect(ctx, x, yy, cell, cell, 40);
+    ctx.fillStyle = '#FFFDF8';
+    ctx.fill();
+    ctx.restore();
+    drawItem(ctx, item, x + cell / 2, yy + cell / 2, cell * 0.8);
+  });
+  if (card.signature) drawSignature(ctx, w, h);
+}

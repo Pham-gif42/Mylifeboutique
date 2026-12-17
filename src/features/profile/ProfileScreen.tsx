@@ -50,6 +50,20 @@ export function ProfileScreen() {
       </section>
 
       <section className="panel">
+        <h2 className="h2">My Life Wrapped</h2>
+        {collectibles.length > 0 ? (
+          <>
+            <p className="muted small">A little recap of each month, made only from the treasures you collected.</p>
+            <Button variant="secondary" icon="collections" onClick={() => actions.openSheet({ type: 'wrapped' })}>
+              Open my recap
+            </Button>
+          </>
+        ) : (
+          <p className="muted small">Capture a few treasures and your first monthly recap appears here.</p>
+        )}
+      </section>
+
+      <section className="panel">
         <h2 className="h2">Social Studio</h2>
         <p className="muted small">Make a story or post from your favourites, your boutique or the little things that made you happy.</p>
         <Button variant="secondary" icon="share" onClick={() => actions.openSheet({ type: 'studio' })}>

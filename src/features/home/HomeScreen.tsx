@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CATEGORIES } from '../../domain/categories';
 import { THEMES } from '../../domain/themes';
+import { monthLabel, monthsWithItems } from '../../domain/wrapped';
 import { useStore } from '../../state/AppStore';
 import { Button, Chip, IconButton } from '../../ui/components/Button';
 import { Sheet } from '../../ui/components/Sheet';
@@ -15,6 +16,8 @@ export function HomeScreen() {
   const recent = collectibles.slice(0, 8);
   const usedCategories = CATEGORIES.filter((c) => collectibles.some((i) => i.category === c.id));
   const hasSamples = collectibles.some((c) => c.artSource === 'sample');
+  const latest = monthsWithItems(collectibles)[0];
+  const latestMonth = latest ? monthLabel(latest).month : '';
 
   return (
     <main className="screen home">
@@ -58,6 +61,14 @@ export function HomeScreen() {
           Items marked <strong>Sample</strong> are example drawings, not AI results.{' '}
           <button type="button" className="link" onClick={() => actions.go('profile')}>Manage samples</button>
         </p>
+      )}
+
+      {recent.length > 0 && (
+        <button type="button" className="wrapped-teaser" onClick={() => actions.openSheet({ type: 'wrapped' })}>
+          <span className="eyebrow">My Life Wrapped</span>
+          <span className="display-sm">Your {latestMonth}, wrapped</span>
+          <span className="muted small">A little recap of what you collected →</span>
+        </button>
       )}
 
       {recent.length > 0 && (
