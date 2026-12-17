@@ -2,7 +2,8 @@
 // 1 background, 2 architecture, 3 furniture, 4 slots, 5 collectibles, 6 foreground decor, 7 hotspots.
 // Every collectible is its own element, so it stays tappable and can move independently.
 
-import type { BoutiqueRoom, Collectible } from '../../domain/types';
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { BoutiqueRoom, Collectible, PlacementSlot } from '../../domain/types';
 import { layoutById } from '../../domain/themes';
 import { MiniatureImage } from '../../ui/components/MiniatureImage';
 
@@ -105,45 +106,84 @@ function Foreground() {
   );
 }
 
+export interface StageEditing {
+  selectedId: string | null;
+  /** Slot currently under a dragged item. */
+  targetSlot: string | null;
+  onSlotTap: (slotId: string) => void;
+  onItemPointerDown: (e: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
+}
+
 export function BoutiqueStage(props: {
   room: BoutiqueRoom;
   boutiqueName: string;
   collectibles: Collectible[];
   onSelect?: (id: string) => void;
+  editing?: StageEditing;
+  stageRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const { room, boutiqueName, collectibles, onSelect } = props;
+  const { room, boutiqueName, collectibles, onSelect, editing, stageRef } = props;
   const layout = layoutById(room.layoutId);
   const byId = new Map(collectibles.map((c) => [c.id, c]));
+  const occupied = new Set(room.placements.map((p) => p.slotId));
+  const box = (slot: PlacementSlot) => ({
+    left: `${slot.x - slot.size / 2}%`,
+    bottom: `${100 - slot.y}%`,
+    width: `${slot.size}%`,
+  });
 
   return (
-    <div className="stage" role="group" aria-label={`${boutiqueName}, your miniature boutique`}>
+    <div
+      className={`stage${editing ? ' stage-editing' : ''}`}
+      role="group"
+      aria-label={`${boutiqueName}, your miniature boutique`}
+      ref={stageRef}
+    >
       <Architecture room={room} name={boutiqueName} />
-      {/* 4 + 5: slots and the collectibles standing in them */}
+      {/* 4: placement slots, visible while arranging */}
+      {editing && (
+        <div className="stage-slots">
+          {layout.slots.map((slot) => {
+            const free = !occupied.has(slot.id);
+            const target = editing.targetSlot === slot.id;
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                className={`slot${free ? ' slot-free' : ''}${target ? ' slot-target' : ''}`}
+                style={{ ...box(slot), zIndex: slot.z }}
+                onClick={() => editing.onSlotTap(slot.id)}
+                aria-label={free ? `Empty spot ${slot.id.replace('-', ' ')}` : `Spot ${slot.id.replace('-', ' ')}`}
+                tabIndex={free ? 0 : -1}
+              />
+            );
+          })}
+        </div>
+      )}
+      {/* 5: the collectibles standing in their slots */}
       <div className="stage-items">
         {room.placements.map((p) => {
           const slot = layout.slots.find((s) => s.id === p.slotId);
           const item = byId.get(p.collectibleId);
           if (!slot || !item) return null;
+          const selected = editing?.selectedId === item.id;
           return (
             <button
-              key={p.slotId}
+              key={`${p.slotId}:${item.id}`}
               type="button"
-              className="stage-item"
-              style={{
-                left: `${slot.x - slot.size / 2}%`,
-                bottom: `${100 - slot.y}%`,
-                width: `${slot.size}%`,
-                zIndex: slot.z,
-              }}
-              onClick={() => onSelect?.(item.id)}
+              className={`stage-item${selected ? ' stage-item-selected' : ''}${editing?.targetSlot === slot.id ? ' stage-item-target' : ''}`}
+              style={{ ...box(slot), zIndex: slot.z + 1 }}
+              onClick={() => (editing ? editing.onSlotTap(slot.id) : onSelect?.(item.id))}
+              onPointerDown={editing ? (e) => editing.onItemPointerDown(e, item.id) : undefined}
               aria-label={`${item.name}${item.artSource === 'sample' ? ' (sample)' : ''}`}
+              aria-pressed={editing ? selected : undefined}
             >
               <MiniatureImage item={item} badge={false} />
             </button>
           );
         })}
       </div>
-      {/* 6 foreground decor (7: hotspots are the item buttons above) */}
+      {/* 6 foreground decor (7: hotspots are the buttons above) */}
       <Foreground />
     </div>
   );

@@ -15,7 +15,9 @@ export type IconName =
   | 'shelf'
   | 'trash'
   | 'download'
-  | 'pin';
+  | 'pin'
+  | 'undo'
+  | 'reset';
 
 const paths: Record<IconName, ReactElement> = {
   home: <path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z" />,
@@ -63,6 +65,13 @@ const paths: Record<IconName, ReactElement> = {
   ),
   trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 10.5v6M13.5 10.5v6" />,
   download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
+  undo: <path d="M9 7 5 11l4 4M5 11h9a5 5 0 0 1 0 10h-3" />,
+  reset: (
+    <>
+      <path d="M5 12a7 7 0 1 0 2.1-5" />
+      <path d="M5 4v4h4" />
+    </>
+  ),
   pin: (
     <>
       <path d="M12 20.5s6-5.4 6-10.5a6 6 0 0 0-12 0c0 5.1 6 10.5 6 10.5z" />

@@ -23,8 +23,8 @@ export function HomeScreen() {
           <p className="eyebrow">My Life Boutique</p>
           <h1 className="display">{profile.boutiqueName}</h1>
         </div>
-        <Button variant="secondary" icon="brush" onClick={() => actions.openSheet({ type: 'customize' })}>
-          Customize
+        <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
+          Arrange
         </Button>
       </header>
 
@@ -40,10 +40,10 @@ export function HomeScreen() {
             <p className="display-sm">Your shelves are waiting</p>
             <p className="muted small">
               {collectibles.length > 0
-                ? 'Open any item in your collection and tap “Place in boutique”.'
+                ? 'Put your treasures on display.'
                 : 'Capturing your own objects arrives in the next stages.'}
             </p>
-            {collectibles.length > 0 && <Button onClick={() => actions.go('collections')}>Open my collection</Button>}
+            {collectibles.length > 0 && <Button onClick={() => actions.openSheet({ type: 'editor' })}>Arrange shelves</Button>}
           </div>
         )}
       </section>
@@ -107,7 +107,7 @@ export function CustomizeSheet() {
   const current = state.room.themeId;
 
   return (
-    <Sheet title="Customize your boutique" onClose={actions.closeSheet}>
+    <Sheet title="Name and look" onClose={actions.closeSheet}>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -138,7 +138,7 @@ export function CustomizeSheet() {
             ))}
           </div>
         </fieldset>
-        <p className="muted small">Moving items between shelves, furniture styles and undo arrive with the boutique editor in Stage 3.</p>
+        <p className="muted small">To move items, change colours or shelves, use Arrange on the Home screen.</p>
         <Button type="submit" block>Done</Button>
       </form>
     </Sheet>

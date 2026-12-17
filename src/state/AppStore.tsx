@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import type { BoutiqueRoom, CategoryId, Collectible, Collection, ID, ThemeId, UserProfile } from '../domain/types';
 import { newId, nowISO } from '../domain/ids';
 import { layoutById, themeById } from '../domain/themes';
+import { sanitize } from '../domain/arrangement';
+import type { Arrangement } from '../domain/arrangement';
 import { localRepository as repo } from '../data/repositories';
 import type { Repository } from '../data/repositories';
 import { requestPersistentStorage } from '../data/db';
@@ -21,6 +23,7 @@ export type Tab = 'home' | 'collections' | 'capture' | 'profile';
 export type Sheet =
   | { type: 'collectible'; id: ID }
   | { type: 'customize' }
+  | { type: 'editor' }
   | null;
 
 export interface LibraryFilter {
@@ -241,6 +244,18 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         if (!room) return;
         await saveRoom({ ...room, placements: room.placements.filter((p) => p.collectibleId !== id) });
         say('Taken off the shelf. It stays in your collection.');
+      });
+    },
+
+    /** Saves the whole arrangement from the boutique editor in one write. */
+    saveArrangement(a: Arrangement) {
+      return guarded(async () => {
+        const room = get().room;
+        if (!room) return;
+        const existing = new Set(get().collectibles.map((c) => c.id));
+        const clean = sanitize(a, layoutById(room.layoutId), existing);
+        await saveRoom({ ...room, placements: clean.placements, furniture: { ...clean.furniture } });
+        say('Your boutique is saved.');
       });
     },
 
