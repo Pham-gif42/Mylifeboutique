@@ -25,6 +25,7 @@ export type Sheet =
   | { type: 'collectible'; id: ID }
   | { type: 'customize' }
   | { type: 'editor' }
+  | { type: 'studio' }
   | null;
 
 export interface LibraryFilter {

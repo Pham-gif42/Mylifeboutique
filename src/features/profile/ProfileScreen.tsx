@@ -50,6 +50,14 @@ export function ProfileScreen() {
       </section>
 
       <section className="panel">
+        <h2 className="h2">Social Studio</h2>
+        <p className="muted small">Make a story or post from your favourites, your boutique or the little things that made you happy.</p>
+        <Button variant="secondary" icon="share" onClick={() => actions.openSheet({ type: 'studio' })}>
+          Open Social Studio
+        </Button>
+      </section>
+
+      <section className="panel">
         <h2 className="h2">Privacy</h2>
         <ul className="facts">
           <li>Everything is private and saved only on this device.</li>

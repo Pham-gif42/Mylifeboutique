@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CATEGORIES } from '../../domain/categories';
 import { THEMES } from '../../domain/themes';
 import { useStore } from '../../state/AppStore';
-import { Button, Chip } from '../../ui/components/Button';
+import { Button, Chip, IconButton } from '../../ui/components/Button';
 import { Sheet } from '../../ui/components/Sheet';
 import { MiniatureImage } from '../../ui/components/MiniatureImage';
 import { BoutiqueStage } from '../boutique/BoutiqueStage';
@@ -23,9 +23,12 @@ export function HomeScreen() {
           <p className="eyebrow">My Life Boutique</p>
           <h1 className="display">{profile.boutiqueName}</h1>
         </div>
-        <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
-          Arrange
-        </Button>
+        <div className="home-actions">
+          <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
+            Arrange
+          </Button>
+          <IconButton icon="share" label="Share" onClick={() => actions.openSheet({ type: 'studio' })} />
+        </div>
       </header>
 
       <section className="stage-wrap reveal" aria-label="Your boutique">

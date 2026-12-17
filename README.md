@@ -1,9 +1,13 @@
 # My Life Boutique
 
-Your personality, in a little world. Stages 1, 3 and 4: app shell, boutique editor and photo capture.
+Your personality, in a little world. Stages 1, 3, 4 and 7: app shell, boutique editor, photo capture and Social Studio.
 
 ## What works now
 
+- **Social Studio** (Stage 7): Share button on Home, or Me → Social Studio. Three templates (Monthly favorites,
+  My little boutique, Little things), three sizes (Story 1080×1920, Post 1080×1350, Square 1080×1080), editable
+  title, four backgrounds, pick your treasures, names on/off, optional small signature. Share opens the phone's
+  share sheet (save to Photos, Instagram…); otherwise it downloads a PNG.
 - **Capture** (Stage 4): take a photo or choose one, frame it (drag, pinch, zoom slider), preview it, add name,
   category, date, memory and place, and save. It can go straight onto a shelf. Photos are resized to 1600 px and
   hidden metadata (GPS location etc.) is removed. Until AI arrives (Stage 5) the collectible is a framed
@@ -20,7 +24,7 @@ Your personality, in a little world. Stages 1, 3 and 4: app shell, boutique edit
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): AI miniatures (Stage 5), Social Studio (Stage 7), Wrapped (Stage 8), accounts and friends (Stage 9).
+Not yet built (on purpose): AI miniatures (Stage 5), Wrapped (Stage 8), accounts and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 

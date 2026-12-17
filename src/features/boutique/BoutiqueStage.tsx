@@ -9,7 +9,7 @@ import { MiniatureImage } from '../../ui/components/MiniatureImage';
 
 const SHELF_COLORS = { oak: '#D9B48F', cream: '#F1E4D1' } as const;
 
-function Architecture({ room, name }: { room: BoutiqueRoom; name: string }) {
+export function Architecture({ room, name, fontFamily = 'var(--font-display)' }: { room: BoutiqueRoom; name: string; fontFamily?: string }) {
   const { wall, floor, awning, shelf } = room.furniture;
   const board = SHELF_COLORS[shelf];
   const stripes = Array.from({ length: 10 }, (_, i) => i);
@@ -52,7 +52,7 @@ function Architecture({ room, name }: { room: BoutiqueRoom; name: string }) {
           x="200"
           y="51"
           textAnchor="middle"
-          style={{ fontFamily: 'var(--font-display)' }}
+          style={{ fontFamily }}
           fontSize={name.length > 20 ? 15 : 19}
           fill="#5B4038"
         >
@@ -79,7 +79,7 @@ function Architecture({ room, name }: { room: BoutiqueRoom; name: string }) {
   );
 }
 
-function Foreground() {
+export function Foreground() {
   return (
     <svg viewBox="0 0 400 500" className="stage-svg stage-fg" aria-hidden="true">
       {/* potted plant, bottom right */}
