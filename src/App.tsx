@@ -10,6 +10,7 @@ import { CaptureScreen } from './features/capture/CaptureScreen';
 import { ProfileScreen } from './features/profile/ProfileScreen';
 import { BoutiqueEditor } from './features/boutique/BoutiqueEditor';
 import { SocialStudio } from './features/studio/SocialStudio';
+import { WrappedPlayer } from './features/wrapped/WrappedPlayer';
 
 function Toast() {
   const { state, actions } = useStore();
@@ -74,6 +75,7 @@ export function App() {
       {state.sheet?.type === 'customize' && <CustomizeSheet />}
       {state.sheet?.type === 'editor' && state.room && <BoutiqueEditor />}
       {state.sheet?.type === 'studio' && <SocialStudio />}
+      {state.sheet?.type === 'wrapped' && <WrappedPlayer />}
       <Toast />
       <TabBar current={state.tab} onChange={actions.go} />
     </div>

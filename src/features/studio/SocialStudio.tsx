@@ -7,6 +7,7 @@ import { Chip } from '../../ui/components/Button';
 import { Icon } from '../../ui/components/Icon';
 import { MiniatureImage } from '../../ui/components/MiniatureImage';
 import { boutiqueImages, collectibleImage } from './images';
+import { shareCanvas } from './share';
 import {
   BACKGROUNDS,
   FORMATS,
@@ -132,35 +133,11 @@ export function SocialStudio() {
     const el = canvas.current;
     if (!el) return;
     setBusy(true);
-    try {
-      const blob = await new Promise<Blob | null>((resolve) => el.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error('no blob');
-      const { width, height } = FORMATS[format];
-      const file = new File([blob], `my-life-boutique-${template}-${width}x${height}.png`, { type: 'image/png' });
-      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      if (nav.share && nav.canShare?.({ files: [file] })) {
-        try {
-          await nav.share({ files: [file], title: title });
-          return;
-        } catch (err) {
-          if (err instanceof DOMException && err.name === 'AbortError') return; // user closed the share sheet
-          // otherwise fall through to a download
-        }
-      }
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      actions.toast('Your image is downloading.');
-    } catch {
-      actions.toast('The image could not be exported. Please try again.');
-    } finally {
-      setBusy(false);
-    }
+    const { width, height } = FORMATS[format];
+    const result = await shareCanvas(el, `my-life-boutique-${template}-${width}x${height}.png`, title);
+    setBusy(false);
+    if (result === 'downloaded') actions.toast('Your image is downloading.');
+    if (result === 'failed') actions.toast('The image could not be exported. Please try again.');
   };
 
   const { width, height } = FORMATS[format];

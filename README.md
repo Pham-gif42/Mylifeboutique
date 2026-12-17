@@ -1,9 +1,13 @@
 # My Life Boutique
 
-Your personality, in a little world. Stages 1, 3, 4 and 7: app shell, boutique editor, photo capture and Social Studio.
+Your personality, in a little world. Stages 1, 3, 4, 7 and 8: app shell, boutique editor, photo capture, Social Studio and My Life Wrapped.
 
 ## What works now
 
+- **My Life Wrapped** (Stage 8): a story-style monthly recap from the card on Home, or Me → My Life Wrapped.
+  Pages appear only when there is real content: cover, most collected category, favourites, places, memories,
+  first and latest treasure, closing. Month picker, swipe or arrow keys, Replay, and Share my month (1080×1920).
+  Every number is counted from your items; nothing is estimated.
 - **Social Studio** (Stage 7): Share button on Home, or Me → Social Studio. Three templates (Monthly favorites,
   My little boutique, Little things), three sizes (Story 1080×1920, Post 1080×1350, Square 1080×1080), editable
   title, four backgrounds, pick your treasures, names on/off, optional small signature. Share opens the phone's
@@ -24,7 +28,7 @@ Your personality, in a little world. Stages 1, 3, 4 and 7: app shell, boutique e
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): AI miniatures (Stage 5), Wrapped (Stage 8), accounts and friends (Stage 9).
+Not yet built (on purpose): AI miniatures (Stage 5), accounts and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 
