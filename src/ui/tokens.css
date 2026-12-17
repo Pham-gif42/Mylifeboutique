@@ -14,8 +14,8 @@
   --blush: #fbeeee;
   --line: rgba(91, 64, 56, 0.12);
   --line-strong: rgba(91, 64, 56, 0.22);
-  --cocoa-soft: rgba(91, 64, 56, 0.66);
-  --cocoa-faint: rgba(91, 64, 56, 0.45);
+  --cocoa-soft: #6a5047; /* 4.5:1+ on every light surface */
+  --cocoa-faint: #6f554c;
 
   /* Semantic */
   --bg: var(--ivory);
@@ -23,7 +23,7 @@
   --text: var(--cocoa);
   --text-soft: var(--cocoa-soft);
   --accent: var(--dusty-rose);
-  --accent-text: #a5576a; /* dusty rose darkened for 4.5:1 contrast on ivory */
+  --accent-text: #8f4357; /* dusty rose darkened for 4.5:1 contrast on all light surfaces */
   --danger: #b4505c;
 
   /* Type */

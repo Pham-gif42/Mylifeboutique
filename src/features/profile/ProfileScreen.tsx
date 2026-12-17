@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../../state/AppStore';
 import { Button } from '../../ui/components/Button';
 import { ConfirmInline } from '../../ui/components/Sheet';
+import { aiAvailable } from '../../services/ai';
 
-const APP_VERSION = '0.1.0 · Stage 1';
+const APP_VERSION = '0.9.0';
 
 export function ProfileScreen() {
   const { state, actions } = useStore();
@@ -49,6 +50,23 @@ export function ProfileScreen() {
         </Button>
       </section>
 
+      {aiAvailable() && (
+        <section className="panel">
+          <h2 className="h2">AI miniatures</h2>
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={profile.privacy.aiProcessingConsent}
+              onChange={(e) => void actions.setAiConsent(e.target.checked)}
+            />
+            <span>
+              <strong>Allow sending framed photos for clay miniatures</strong>
+              <span className="muted">When off, you’ll be asked each time before anything is sent.</span>
+            </span>
+          </label>
+        </section>
+      )}
+
       <section className="panel">
         <h2 className="h2">My Life Wrapped</h2>
         {collectibles.length > 0 ? (
@@ -77,8 +95,9 @@ export function ProfileScreen() {
           <li>Everything is private and saved only on this device.</li>
           <li>No account, no tracking, nothing published.</li>
           <li>
-            AI processing: <strong>off</strong>. When AI arrives (Stage 5) you will be asked before any photo leaves your
-            phone.
+            {aiAvailable()
+              ? 'AI miniatures: only the square you frame is sent, and only when you tap “Make clay miniature”.'
+              : 'AI miniatures are not connected, so no photo ever leaves this phone.'}
           </li>
           <li>
             Storage protection:{' '}

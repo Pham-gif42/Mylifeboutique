@@ -53,6 +53,8 @@ export interface UserProfile {
   };
   subscription: 'free' | 'premium';
   onboarded: boolean;
+  /** Random id used only to count free AI miniatures per device. */
+  aiDeviceId?: string;
   /** Demo mode means sample collectibles are present and labelled. */
   demoMode: boolean;
   createdAt: ISODateTime;
@@ -65,6 +67,8 @@ export interface Collectible {
   category: CategoryId;
   originalImage?: ImageRef;
   generatedImage?: ImageRef;
+  /** The square the user framed; the input for AI miniatures. */
+  framedImage?: ImageRef;
   artSource: ArtSource;
   style: StyleId;
   generationStatus: GenerationStatus;

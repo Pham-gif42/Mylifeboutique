@@ -15,3 +15,12 @@ createRoot(root).render(
     </AppStoreProvider>
   </StrictMode>,
 );
+
+// Offline support. Only on a real web address (https or localhost), never inside previews.
+if ('serviceWorker' in navigator && window.isSecureContext && window.top === window.self) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* offline support is a bonus; the app works without it */
+    });
+  });
+}

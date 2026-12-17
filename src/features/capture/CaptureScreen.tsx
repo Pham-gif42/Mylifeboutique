@@ -14,6 +14,8 @@ import { Button, Chip } from '../../ui/components/Button';
 import { Icon } from '../../ui/components/Icon';
 import { SampleArt } from '../../assets/sampleArt';
 import { CropFrame } from './CropFrame';
+import { MiniatureMaker } from '../ai/MiniatureMaker';
+import { aiAvailable } from '../../services/ai';
 
 type Step = 'choose' | 'frame' | 'preview' | 'details';
 const STEP_NUMBER: Record<Step, number> = { choose: 1, frame: 2, preview: 3, details: 4 };
@@ -31,6 +33,8 @@ export function CaptureScreen() {
   const [crop, setCrop] = useState<CropRect | null>(null);
   const [framed, setFramed] = useState<{ img: EncodedImage; url: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [style, setStyle] = useState<'cutout' | 'clay'>('cutout');
+  const [aiResult, setAiResult] = useState<{ img: EncodedImage; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
@@ -49,6 +53,9 @@ export function CaptureScreen() {
   useEffect(() => () => {
     if (framed) URL.revokeObjectURL(framed.url);
   }, [framed]);
+  useEffect(() => () => {
+    if (aiResult) URL.revokeObjectURL(aiResult.url);
+  }, [aiResult]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -57,6 +64,8 @@ export function CaptureScreen() {
   const startOver = () => {
     setImage(null);
     setFramed(null);
+    setAiResult(null);
+    setStyle('cutout');
     setCrop(null);
     setError(null);
     setName('');
@@ -91,6 +100,7 @@ export function CaptureScreen() {
     try {
       const img = await cropSquare(image, crop);
       setFramed({ img, url: URL.createObjectURL(img.blob) });
+      setAiResult(null);
       setStep('preview');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not prepare the photo.');
@@ -113,6 +123,7 @@ export function CaptureScreen() {
         locationLabel: place,
         original,
         framed: framed.img,
+        ai: style === 'clay' && aiResult ? aiResult.img : null,
         favorite,
         place: onShelf,
       });
@@ -206,11 +217,17 @@ export function CaptureScreen() {
               <figcaption>Original</figcaption>
             </figure>
             <figure>
-              <div className="compare-result pop">
-                <div className="cutout">
-                  <img src={framed.url} alt="Your framed treasure" />
-                </div>
-                <span className="badge-sample">Photo</span>
+              <div className="compare-result pop" key={style === 'clay' && aiResult ? aiResult.url : framed.url}>
+                {style === 'clay' && aiResult ? (
+                  <img src={aiResult.url} alt="Your clay miniature" className="ai-result reveal" />
+                ) : (
+                  <>
+                    <div className="cutout">
+                      <img src={framed.url} alt="Your framed treasure" />
+                    </div>
+                    <span className="badge-sample">Photo</span>
+                  </>
+                )}
               </div>
               <figcaption>On your shelf</figcaption>
             </figure>
@@ -219,20 +236,38 @@ export function CaptureScreen() {
           <fieldset className="field">
             <legend className="field-label">Style</legend>
             <div className="styles">
-              <div className="style-card style-on" aria-current="true">
+              <button type="button" className={`style-card${style === 'cutout' ? ' style-on' : ''}`} aria-pressed={style === 'cutout'} onClick={() => setStyle('cutout')}>
                 <strong>Photo cutout</strong>
                 <span className="muted small">Your framed photo, ready now</span>
-              </div>
-              <div className="style-card style-off" aria-disabled="true">
-                <strong>Clay miniature</strong>
-                <span className="muted small">Arrives with AI in Stage 5</span>
-              </div>
+              </button>
+              {aiAvailable() ? (
+                <button type="button" className={`style-card${style === 'clay' ? ' style-on' : ''}`} aria-pressed={style === 'clay'} onClick={() => setStyle('clay')}>
+                  <strong>Clay miniature</strong>
+                  <span className="muted small">Made with AI from your photo</span>
+                </button>
+              ) : (
+                <div className="style-card style-off" aria-disabled="true">
+                  <strong>Clay miniature</strong>
+                  <span className="muted small">Not connected yet</span>
+                </div>
+              )}
             </div>
           </fieldset>
 
+          {style === 'clay' && aiAvailable() && (
+            <MiniatureMaker
+              key={framed.url}
+              label={aiResult ? 'Try another version' : 'Make my clay miniature'}
+              getFramed={async () => framed.img.blob}
+              onResult={(img) => setAiResult({ img, url: URL.createObjectURL(img.blob) })}
+            />
+          )}
+
           <div className="row row-end">
             <Button variant="ghost" onClick={() => setStep('frame')}>Back</Button>
-            <Button onClick={() => setStep('details')}>Next</Button>
+            <Button onClick={() => setStep('details')} disabled={style === 'clay' && !aiResult}>
+              Next
+            </Button>
           </div>
         </>
       )}
@@ -246,9 +281,13 @@ export function CaptureScreen() {
           }}
         >
           <div className="details-thumb">
-            <div className="cutout">
-              <img src={framed.url} alt="" />
-            </div>
+            {style === 'clay' && aiResult ? (
+              <img src={aiResult.url} alt="" className="ai-result" />
+            ) : (
+              <div className="cutout">
+                <img src={framed.url} alt="" />
+              </div>
+            )}
           </div>
           <label className="field">
             <span className="field-label">Name</span>

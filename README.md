@@ -1,9 +1,18 @@
 # My Life Boutique
 
-Your personality, in a little world. Stages 1, 3, 4, 7 and 8: app shell, boutique editor, photo capture, Social Studio and My Life Wrapped.
+Your personality, in a little world. Version 0.9: everything except accounts/friends (Stage 9). AI miniatures (Stage 5) are built and switch on when you connect them: see docs/connect-ai.md.
 
 ## What works now
 
+- **AI clay miniatures** (Stage 5, off until connected): in Capture choose "Clay miniature"; asks consent once, sends
+  only the framed square to our own server function, which calls OpenAI with a transparent background. Remake
+  or go back to the photo from any item. Free monthly limit per device plus an overall monthly cost cap; failed
+  attempts are refunded. Setup: `docs/connect-ai.md`.
+- **Works offline** (Stage 10): after the first visit the app opens and works without internet. Add it to your
+  Home Screen for the full app feel.
+- **Collections** (Stage 6): sort by newest, oldest, name or category; edit name, category, date, place and
+  memory; choose a collection's cover.
+- **Accessibility** (Stage 10): every control has a name, touch targets are at least 44 px, text meets 4.5:1 contrast.
 - **My Life Wrapped** (Stage 8): a story-style monthly recap from the card on Home, or Me → My Life Wrapped.
   Pages appear only when there is real content: cover, most collected category, favourites, places, memories,
   first and latest treasure, closing. Month picker, swipe or arrow keys, Replay, and Share my month (1080×1920).
@@ -28,7 +37,7 @@ Your personality, in a little world. Stages 1, 3, 4, 7 and 8: app shell, boutiqu
 - Everything is saved on the device (IndexedDB) and survives reloads.
 - Sample items are hand-drawn placeholders, always labelled "Sample". Nothing pretends to be AI.
 
-Not yet built (on purpose): AI miniatures (Stage 5), accounts and friends (Stage 9).
+Not yet built (on purpose): accounts, cloud sync and friends (Stage 9).
 
 ## Put it online with GitHub Pages (works from an iPad)
 
