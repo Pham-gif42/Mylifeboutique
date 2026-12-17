@@ -9,6 +9,7 @@ import { CollectibleSheet } from './features/collections/CollectibleSheet';
 import { CaptureScreen } from './features/capture/CaptureScreen';
 import { ProfileScreen } from './features/profile/ProfileScreen';
 import { BoutiqueEditor } from './features/boutique/BoutiqueEditor';
+import { SocialStudio } from './features/studio/SocialStudio';
 
 function Toast() {
   const { state, actions } = useStore();
@@ -72,6 +73,7 @@ export function App() {
       {state.sheet?.type === 'collectible' && <CollectibleSheet key={state.sheet.id} id={state.sheet.id} />}
       {state.sheet?.type === 'customize' && <CustomizeSheet />}
       {state.sheet?.type === 'editor' && state.room && <BoutiqueEditor />}
+      {state.sheet?.type === 'studio' && <SocialStudio />}
       <Toast />
       <TabBar current={state.tab} onChange={actions.go} />
     </div>

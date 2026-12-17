@@ -17,7 +17,8 @@ export type IconName =
   | 'download'
   | 'pin'
   | 'undo'
-  | 'reset';
+  | 'reset'
+  | 'share';
 
 const paths: Record<IconName, ReactElement> = {
   home: <path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z" />,
@@ -70,6 +71,12 @@ const paths: Record<IconName, ReactElement> = {
     <>
       <path d="M5 12a7 7 0 1 0 2.1-5" />
       <path d="M5 4v4h4" />
+    </>
+  ),
+  share: (
+    <>
+      <path d="M12 15V4M8 8l4-4 4 4" />
+      <path d="M6 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H18" />
     </>
   ),
   pin: (

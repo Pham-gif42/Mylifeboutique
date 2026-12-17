@@ -4,24 +4,31 @@
 
 import type { ReactNode } from 'react';
 
+/** The gradients every illustration uses. */
+export function ArtGradients() {
+  return (
+    <defs>
+      <radialGradient id="mlb-hl" cx="0.3" cy="0.25" r="0.6">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id="mlb-shadow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stopColor="#5B4038" stopOpacity="0.3" />
+        <stop offset="1" stopColor="#5B4038" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id="mlb-shade" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0.55" stopColor="#5B4038" stopOpacity="0" />
+        <stop offset="1" stopColor="#5B4038" stopOpacity="0.16" />
+      </linearGradient>
+    </defs>
+  );
+}
+
 /** Shared gradients. Rendered once by <ArtDefs/> near the root of the app. */
 export function ArtDefs() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="mlb-hl" cx="0.3" cy="0.25" r="0.6">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="mlb-shadow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#5B4038" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#5B4038" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="mlb-shade" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0.55" stopColor="#5B4038" stopOpacity="0" />
-          <stop offset="1" stopColor="#5B4038" stopOpacity="0.16" />
-        </linearGradient>
-      </defs>
+      <ArtGradients />
     </svg>
   );
 }
@@ -187,6 +194,17 @@ export function SampleArt({ assetId, title }: { assetId: string; title?: string 
   const draw = art[assetId];
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label={title ?? assetId} className="art-svg">
+      {draw ? draw() : <circle cx="50" cy="55" r="26" fill="#F2D4D9" />}
+    </svg>
+  );
+}
+
+/** A self-contained SVG (gradients included), for turning into an image for exports. */
+export function SampleArtStandalone({ assetId, size = 512 }: { assetId: string; size?: number }) {
+  const draw = art[assetId];
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width={size} height={size}>
+      <ArtGradients />
       {draw ? draw() : <circle cx="50" cy="55" r="26" fill="#F2D4D9" />}
     </svg>
   );
