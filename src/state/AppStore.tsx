@@ -6,9 +6,10 @@ import type { ReactNode } from 'react';
 import type { BoutiqueRoom, CategoryId, Collectible, Collection, ID, ThemeId, UserProfile } from '../domain/types';
 import { newId, nowISO } from '../domain/ids';
 import { layoutById, themeById } from '../domain/themes';
-import { sanitize } from '../domain/arrangement';
+import { firstFreeSlot, sanitize } from '../domain/arrangement';
 import type { Arrangement } from '../domain/arrangement';
 import { localRepository as repo } from '../data/repositories';
+import type { EncodedImage } from '../data/imageProcessing';
 import type { Repository } from '../data/repositories';
 import { requestPersistentStorage } from '../data/db';
 import {
@@ -245,6 +246,70 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         await saveRoom({ ...room, placements: room.placements.filter((p) => p.collectibleId !== id) });
         say('Taken off the shelf. It stays in your collection.');
       });
+    },
+
+    /**
+     * Saves a new collectible from the capture flow: the original photo, the framed
+     * square, and the details. Optionally puts it on the first free shelf spot.
+     * Returns the new id, or null if saving failed.
+     */
+    async addCollectible(input: {
+      name: string;
+      category: CategoryId;
+      collectedOn: string;
+      notes: string;
+      locationLabel: string;
+      original: EncodedImage;
+      framed: EncodedImage;
+      favorite: boolean;
+      place: boolean;
+    }): Promise<string | null> {
+      const id = newId('col');
+      const originalId = newId('blob');
+      const framedId = newId('blob');
+      const now = nowISO();
+      try {
+        await r.saveBlob({ id: originalId, ownerId: 'me', blob: input.original.blob, createdAt: now });
+        await r.saveBlob({ id: framedId, ownerId: 'me', blob: input.framed.blob, createdAt: now });
+        const item: Collectible = {
+          id,
+          ownerId: 'me',
+          name: input.name.trim() || 'Little treasure',
+          category: input.category,
+          originalImage: { kind: 'blob', blobId: originalId, width: input.original.width, height: input.original.height, mime: input.original.blob.type || 'image/jpeg' },
+          generatedImage: { kind: 'blob', blobId: framedId, width: input.framed.width, height: input.framed.height, mime: input.framed.blob.type || 'image/jpeg' },
+          artSource: 'photo-cutout',
+          style: 'clay',
+          generationStatus: 'none',
+          collectedOn: input.collectedOn,
+          notes: input.notes.trim(),
+          location: input.locationLabel.trim() ? { label: input.locationLabel.trim() } : undefined,
+          favorite: input.favorite,
+          privacy: 'private',
+          createdAt: now,
+          updatedAt: now,
+        };
+        await r.saveCollectibles([item]);
+        await setCollectibles([item, ...get().collectibles]);
+        let placed = false;
+        const room = get().room;
+        if (input.place && room) {
+          const a = { placements: room.placements, furniture: room.furniture };
+          const slot = firstFreeSlot(a, layoutById(room.layoutId));
+          if (slot) {
+            await saveRoom({ ...room, placements: [...room.placements, { slotId: slot, collectibleId: id }] });
+            placed = true;
+          }
+        }
+        say(placed ? 'Saved and placed in your boutique.' : input.place ? 'Saved. Your shelves are full, so it waits in your collection.' : 'Saved to your collection.');
+        return id;
+      } catch (err) {
+        console.error(err);
+        await r.deleteBlobs([originalId, framedId]).catch(() => undefined);
+        const quota = err instanceof DOMException && err.name === 'QuotaExceededError';
+        say(quota ? 'This device is out of space for photos. Free some space and try again.' : 'Sorry, the photo could not be saved on this device.');
+        return null;
+      }
     },
 
     /** Saves the whole arrangement from the boutique editor in one write. */
