@@ -204,9 +204,10 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         const s = get();
         const target = s.collectibles.find((c) => c.id === id);
         if (!target) return;
-        const blobIds = [target.originalImage, target.generatedImage]
+        const blobIds = [target.originalImage, target.generatedImage, target.framedImage]
           .filter((img): img is Extract<NonNullable<Collectible['originalImage']>, { kind: 'blob' }> => img?.kind === 'blob')
-          .map((img) => img.blobId);
+          .map((img) => img.blobId)
+          .filter((v, i, all) => all.indexOf(v) === i);
         const touched = s.collections
           .filter((cl) => cl.collectibleIds.includes(id))
           .map((cl) => ({
@@ -266,26 +267,31 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
       locationLabel: string;
       original: EncodedImage;
       framed: EncodedImage;
+      ai?: EncodedImage | null;
       favorite: boolean;
       place: boolean;
     }): Promise<string | null> {
       const id = newId('col');
       const originalId = newId('blob');
       const framedId = newId('blob');
+      const aiId = input.ai ? newId('blob') : null;
       const now = nowISO();
       try {
         await r.saveBlob({ id: originalId, ownerId: 'me', blob: input.original.blob, createdAt: now });
         await r.saveBlob({ id: framedId, ownerId: 'me', blob: input.framed.blob, createdAt: now });
+        if (input.ai && aiId) await r.saveBlob({ id: aiId, ownerId: 'me', blob: input.ai.blob, createdAt: now });
+        const framedRef = { kind: 'blob' as const, blobId: framedId, width: input.framed.width, height: input.framed.height, mime: input.framed.blob.type || 'image/jpeg' };
         const item: Collectible = {
           id,
           ownerId: 'me',
           name: input.name.trim() || 'Little treasure',
           category: input.category,
           originalImage: { kind: 'blob', blobId: originalId, width: input.original.width, height: input.original.height, mime: input.original.blob.type || 'image/jpeg' },
-          generatedImage: { kind: 'blob', blobId: framedId, width: input.framed.width, height: input.framed.height, mime: input.framed.blob.type || 'image/jpeg' },
-          artSource: 'photo-cutout',
+          generatedImage: input.ai && aiId ? { kind: 'blob', blobId: aiId, width: input.ai.width, height: input.ai.height, mime: input.ai.blob.type || 'image/png' } : framedRef,
+          framedImage: framedRef,
+          artSource: input.ai ? 'ai' : 'photo-cutout',
           style: 'clay',
-          generationStatus: 'none',
+          generationStatus: input.ai ? 'done' : 'none',
           collectedOn: input.collectedOn,
           notes: input.notes.trim(),
           location: input.locationLabel.trim() ? { label: input.locationLabel.trim() } : undefined,
@@ -310,11 +316,69 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         return id;
       } catch (err) {
         console.error(err);
-        await r.deleteBlobs([originalId, framedId]).catch(() => undefined);
+        await r.deleteBlobs([originalId, framedId, ...(aiId ? [aiId] : [])]).catch(() => undefined);
         const quota = err instanceof DOMException && err.name === 'QuotaExceededError';
         say(quota ? 'This device is out of space for photos. Free some space and try again.' : 'Sorry, the photo could not be saved on this device.');
         return null;
       }
+    },
+
+    /** The random id that counts free AI miniatures for this device. Created on first use. */
+    async aiDeviceId(): Promise<string> {
+      const p = get().profile;
+      if (p?.aiDeviceId) return p.aiDeviceId;
+      const id = newId('dev').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+      if (p) {
+        const next = { ...p, aiDeviceId: id };
+        await r.saveProfile(next);
+        dispatch({ type: 'profile', profile: next });
+      }
+      return id;
+    },
+
+    setAiConsent(allowed: boolean) {
+      return api.updateProfile({ privacy: { ...(get().profile?.privacy ?? { defaultPrivacy: 'private' }), aiProcessingConsent: allowed } });
+    },
+
+    /** The square photo an item's miniature is made from. */
+    async framedBlobFor(id: ID): Promise<Blob | null> {
+      const c = get().collectibles.find((x) => x.id === id);
+      if (!c) return null;
+      const ref = c.framedImage ?? (c.artSource === 'photo-cutout' ? c.generatedImage : undefined);
+      if (ref?.kind !== 'blob') return null;
+      return (await r.getBlob(ref.blobId))?.blob ?? null;
+    },
+
+    /** Replaces an item's picture with a new AI miniature, keeping the framed photo for next time. */
+    applyMiniature(id: ID, ai: EncodedImage) {
+      return guarded(async () => {
+        const c = get().collectibles.find((x) => x.id === id);
+        if (!c) return;
+        const blobId = newId('blob');
+        await r.saveBlob({ id: blobId, ownerId: 'me', blob: ai.blob, createdAt: nowISO() });
+        const framed = c.framedImage ?? (c.artSource === 'photo-cutout' ? c.generatedImage : undefined);
+        const oldAi = c.artSource === 'ai' && c.generatedImage?.kind === 'blob' && c.generatedImage.blobId !== (framed?.kind === 'blob' ? framed.blobId : '') ? c.generatedImage.blobId : null;
+        await api.updateCollectible(id, {
+          generatedImage: { kind: 'blob', blobId, width: ai.width, height: ai.height, mime: ai.blob.type || 'image/png' },
+          framedImage: framed,
+          artSource: 'ai',
+          style: 'clay',
+          generationStatus: 'done',
+        });
+        if (oldAi) await r.deleteBlobs([oldAi]);
+      });
+    },
+
+    /** Goes back to the framed photo and removes the AI picture. */
+    showFramedPhoto(id: ID) {
+      return guarded(async () => {
+        const c = get().collectibles.find((x) => x.id === id);
+        if (!c || c.artSource !== 'ai' || !c.framedImage) return;
+        const aiBlob = c.generatedImage?.kind === 'blob' ? c.generatedImage.blobId : null;
+        await api.updateCollectible(id, { generatedImage: c.framedImage, artSource: 'photo-cutout', generationStatus: 'none' });
+        if (aiBlob) await r.deleteBlobs([aiBlob]);
+        say('Showing your photo again.');
+      });
     },
 
     /** Saves the whole arrangement from the boutique editor in one write. */

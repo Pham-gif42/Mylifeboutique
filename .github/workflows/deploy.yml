@@ -26,6 +26,11 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build # type check + production build; fails loudly if anything is wrong
+        env:
+          # Optional. Set both under Settings → Secrets and variables → Actions → Variables
+          # to switch on AI miniatures. Both values are safe to be public.
+          VITE_AI_FUNCTION_URL: ${{ vars.AI_FUNCTION_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

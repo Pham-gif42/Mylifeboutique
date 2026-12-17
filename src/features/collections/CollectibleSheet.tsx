@@ -7,6 +7,8 @@ import { Button, Chip, IconButton } from '../../ui/components/Button';
 import { ConfirmInline, Sheet } from '../../ui/components/Sheet';
 import { MiniatureImage, useImageUrl } from '../../ui/components/MiniatureImage';
 import { Icon } from '../../ui/components/Icon';
+import { MiniatureMaker } from '../ai/MiniatureMaker';
+import { aiAvailable } from '../../services/ai';
 
 export function CollectibleSheet({ id }: { id: string }) {
   const { state, actions } = useStore();
@@ -49,6 +51,7 @@ export function CollectibleSheet({ id }: { id: string }) {
               <Icon name="pin" size={14} /> {item.location.label}
             </span>
           )}
+          {item.artSource === 'ai' && <span className="pill">Clay miniature · AI</span>}
           <span className="pill">Private</span>
           <IconButton
             icon={item.favorite ? 'heart-filled' : 'heart'}
@@ -127,6 +130,21 @@ export function CollectibleSheet({ id }: { id: string }) {
                   Use as cover of “{cl.name}”
                 </button>
               ))}
+          </div>
+        )}
+
+        {!editing && !confirmDelete && aiAvailable() && (item.artSource === 'photo-cutout' || item.artSource === 'ai') && (
+          <div className="ai-detail">
+            <MiniatureMaker
+              label={item.artSource === 'ai' ? 'Make another version' : 'Make clay miniature'}
+              getFramed={() => actions.framedBlobFor(id)}
+              onResult={(img) => actions.applyMiniature(id, img)}
+            />
+            {item.artSource === 'ai' && item.framedImage && (
+              <button type="button" className="link" onClick={() => void actions.showFramedPhoto(id)}>
+                Use my photo instead
+              </button>
+            )}
           </div>
         )}
 
