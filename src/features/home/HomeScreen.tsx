@@ -12,12 +12,13 @@ import { sceneById } from '../../domain/scenes';
 
 export function HomeScreen() {
   const { state, actions } = useStore();
-  const { profile, room, wardrobe, collectibles } = state;
+  const { profile, room, scenes, collectibles } = state;
   if (!profile || !room) return null;
-  const scene = sceneById(wardrobe?.sceneId);
-  const showWardrobe = state.activeRoom === 'wardrobe' && wardrobe && scene;
   // The illustrated shop is only offered when it holds something.
   const hasBoutique = room.placements.length > 0;
+  const sceneRoom = state.activeRoom === 'boutique' && hasBoutique ? null : scenes.find((x) => x.sceneId === state.activeRoom) ?? scenes[0] ?? null;
+  const scene = sceneById(sceneRoom?.sceneId);
+  const showScene = Boolean(sceneRoom && scene);
 
   const recent = collectibles.slice(0, 8);
   const usedCategories = CATEGORIES.filter((c) => collectibles.some((i) => i.category === c.id));
@@ -33,7 +34,7 @@ export function HomeScreen() {
           <h1 className="display">{profile.boutiqueName}</h1>
         </div>
         <div className="home-actions">
-          {!showWardrobe && (
+          {!showScene && (
             <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
               Arrange
             </Button>
@@ -42,28 +43,35 @@ export function HomeScreen() {
         </div>
       </header>
 
-      {hasBoutique && wardrobe && (
+      {(scenes.length > 1 || hasBoutique) && (
         <div className="room-switch" role="group" aria-label="Rooms">
-          <Chip label="Wardrobe" selected={state.activeRoom === 'wardrobe'} onClick={() => actions.setActiveRoom('wardrobe')} />
-          <Chip label="Little boutique" selected={state.activeRoom === 'boutique'} onClick={() => actions.setActiveRoom('boutique')} />
+          {scenes.map((x) => (
+            <Chip
+              key={x.id}
+              label={sceneById(x.sceneId)?.name ?? x.name}
+              selected={sceneRoom?.id === x.id}
+              onClick={() => actions.setActiveRoom(x.sceneId ?? 'wardrobe')}
+            />
+          ))}
+          {hasBoutique && <Chip label="Little boutique" selected={!showScene} onClick={() => actions.setActiveRoom('boutique')} />}
         </div>
       )}
 
-      {showWardrobe ? (
-        <section className="scene-wrap reveal" aria-label="Your wardrobe">
+      {showScene && sceneRoom && scene ? (
+        <section className="scene-wrap reveal" aria-label={`Your ${scene.noun}`} key={scene.id}>
           <MiniatureScene
             scene={scene}
-            room={wardrobe}
+            room={sceneRoom}
             collectibles={collectibles}
             onSelect={(id) => actions.openSheet({ type: 'collectible', id })}
             onMove={(id, anchorId, offset) => void actions.moveInScene(id, anchorId, offset)}
             onReject={actions.toast}
           />
-          <p className="scene-hint">Tap a piece to open it. Drag to move it along the rail or between shelves.</p>
-          {wardrobe.placements.length === 0 && (
+          <p className="scene-hint">{scene.hint}</p>
+          {sceneRoom.placements.length === 0 && (
             <div className="stage-empty">
-              <p className="display-sm">Your wardrobe is waiting</p>
-              <p className="muted small">Photograph a dress, a bag or your favourite shoes to begin.</p>
+              <p className="display-sm">{scene.empty.title}</p>
+              <p className="muted small">{scene.empty.text}</p>
               <Button icon="capture" onClick={() => actions.go('capture')}>Capture</Button>
             </div>
           )}

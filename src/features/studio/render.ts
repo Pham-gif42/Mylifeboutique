@@ -18,7 +18,7 @@ export const FORMATS: Record<FormatId, { label: string; width: number; height: n
 
 export const TEMPLATES: Record<TemplateId, { label: string; maxItems: number }> = {
   favorites: { label: 'Monthly favorites', maxItems: 6 },
-  boutique: { label: 'My wardrobe', maxItems: 0 },
+  boutique: { label: 'My room', maxItems: 0 },
   happy: { label: 'Little things', maxItems: 9 },
 };
 

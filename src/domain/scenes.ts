@@ -19,11 +19,18 @@ export interface SceneAnchor {
   accepts: ObjectKind[];
   /** Tallest real object (cm) that fits, so nothing pokes through a shelf. */
   maxHeightCm?: number;
+  /** How many pieces fit along it before it counts as full (default: rails 8, others 5). */
+  capacity?: number;
 }
 
 export interface SceneTemplate {
   id: string;
   name: string;
+  /** For sentences: "placed in your beauty room". */
+  noun: string;
+  /** Shown under the scene. */
+  hint: string;
+  empty: { title: string; text: string };
   /** Design size of the artwork in pixels (the stage keeps this aspect ratio). */
   width: number;
   height: number;
@@ -78,6 +85,9 @@ const px = (v: number, of: number) => (v / of) * 100;
 export const WARDROBE: SceneTemplate = {
   id: 'wardrobe',
   name: 'Wardrobe',
+  noun: 'wardrobe',
+  hint: 'Tap a piece to open it. Drag to move it along the rail or between shelves.',
+  empty: { title: 'Your wardrobe is waiting', text: 'Photograph a dress, a bag or your favourite shoes to begin.' },
   width: 1200,
   height: 1500,
   realWidthCm: 200,
@@ -93,7 +103,39 @@ export const WARDROBE: SceneTemplate = {
   ],
 };
 
-export const SCENES: Record<string, SceneTemplate> = { [WARDROBE.id]: WARDROBE };
+/**
+ * A vanity corner seen close up (80 × 100 cm): arched mirror, four small glass shelves, marble-topped vanity.
+ * The camera is closer than in the wardrobe, so small things read well; the scale inside the room is still 1:12.
+ */
+export const BEAUTY: SceneTemplate = {
+  id: 'beauty',
+  name: 'Beauty room',
+  noun: 'beauty room',
+  hint: 'Tap a piece to open it. Drag to move it along the vanity or onto a glass shelf.',
+  empty: { title: 'Your beauty room is waiting', text: 'Photograph a perfume, a lipstick or a favourite cream to begin.' },
+  width: 1200,
+  height: 1500,
+  realWidthCm: 80,
+  realHeightCm: 100,
+  back: './scenes/beauty-back.webp',
+  front: './scenes/beauty-front.webp',
+  anchors: [
+    { id: 'vanity', label: 'vanity', kind: 'table', x0: px(120, 1200), x1: px(1080, 1200), y: px(1172, 1500), depth: 0.3, accepts: ['bottle', 'cosmetic', 'flowers'], maxHeightCm: 60, capacity: 8 },
+    { id: 'shelf-left-top', label: 'top left shelf', kind: 'shelf', x0: px(118, 1200), x1: px(320, 1200), y: px(556, 1500), depth: 0.6, accepts: ['bottle', 'cosmetic'], maxHeightCm: 18, capacity: 3 },
+    { id: 'shelf-right-top', label: 'top right shelf', kind: 'shelf', x0: px(880, 1200), x1: px(1082, 1200), y: px(556, 1500), depth: 0.6, accepts: ['bottle', 'cosmetic'], maxHeightCm: 18, capacity: 3 },
+    { id: 'shelf-left-low', label: 'lower left shelf', kind: 'shelf', x0: px(118, 1200), x1: px(320, 1200), y: px(856, 1500), depth: 0.6, accepts: ['bottle', 'cosmetic'], maxHeightCm: 18, capacity: 3 },
+    { id: 'shelf-right-low', label: 'lower right shelf', kind: 'shelf', x0: px(880, 1200), x1: px(1082, 1200), y: px(856, 1500), depth: 0.6, accepts: ['bottle', 'cosmetic'], maxHeightCm: 18, capacity: 3 },
+  ],
+};
+
+/** Rooms in the order they are offered. */
+export const SCENE_LIST: SceneTemplate[] = [WARDROBE, BEAUTY];
+
+export const SCENES: Record<string, SceneTemplate> = Object.fromEntries(SCENE_LIST.map((s) => [s.id, s]));
+
+/** The room a kind of object belongs in, if any room takes it yet. */
+export const sceneForKind = (kind: ObjectKind | undefined): SceneTemplate | null =>
+  (kind && SCENE_LIST.find((s) => s.anchors.some((a) => a.accepts.includes(kind)))) || null;
 
 export const sceneById = (id: string | undefined): SceneTemplate | null => (id ? SCENES[id] ?? null : null);
 
@@ -172,7 +214,7 @@ export function autoPlace(scene: SceneTemplate, kind: ObjectKind, placements: Pl
   for (const a of scene.anchors) {
     if (!a.accepts.includes(kind)) continue;
     const taken = placements.filter((p) => p.slotId === a.id).map((p) => p.offset ?? 0.5).sort((x, y) => x - y);
-    if (taken.length >= (a.kind === 'rail' ? 8 : 5)) continue;
+    if (taken.length >= (a.capacity ?? (a.kind === 'rail' ? 8 : 5))) continue;
     // biggest gap between neighbours (including the ends)
     const points = [0, ...taken, 1];
     let bestGap = -1;

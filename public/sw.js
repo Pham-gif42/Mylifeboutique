@@ -3,9 +3,10 @@
 // - Built files (hashed names, icons): cache first, they never change.
 // Your boutique data lives in IndexedDB, not here.
 
-const CACHE = 'mlb-shell-v2';
+const CACHE = 'mlb-shell-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png',
-  './scenes/wardrobe-back.webp', './scenes/wardrobe-front.webp', './miniatures/hanger-wood.webp'];
+  './scenes/wardrobe-back.webp', './scenes/wardrobe-front.webp', './miniatures/hanger-wood.webp',
+  './scenes/beauty-back.webp', './scenes/beauty-front.webp'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

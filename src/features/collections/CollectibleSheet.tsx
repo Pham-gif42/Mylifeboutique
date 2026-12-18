@@ -9,7 +9,7 @@ import { MiniatureImage, useImageUrl } from '../../ui/components/MiniatureImage'
 import { Icon } from '../../ui/components/Icon';
 import { MiniatureMaker } from '../ai/MiniatureMaker';
 import { aiAvailable } from '../../services/ai';
-import { KIND_LABELS, WARDROBE } from '../../domain/scenes';
+import { KIND_LABELS, sceneById, sceneForKind } from '../../domain/scenes';
 import type { ObjectKind } from '../../domain/types';
 
 export function CollectibleSheet({ id }: { id: string }) {
@@ -27,7 +27,9 @@ export function CollectibleSheet({ id }: { id: string }) {
 
   if (!item) return null;
   const placed = state.room?.placements.some((p) => p.collectibleId === id) ?? false;
-  const wardrobePlaced = state.wardrobe?.placements.some((p) => p.collectibleId === id) ?? false;
+  const inRoom = state.scenes.find((x) => x.placements.some((p) => p.collectibleId === id)) ?? null;
+  const wardrobePlaced = Boolean(inRoom);
+  const homeScene = sceneForKind(item.objectKind);
 
   return (
     <Sheet title={item.name} onClose={actions.closeSheet}>
@@ -171,12 +173,12 @@ export function CollectibleSheet({ id }: { id: string }) {
 
         {!editing && !confirmDelete && wardrobePlaced && (
           <button type="button" className="link" onClick={() => void actions.removeFromScene(id)}>
-            Take out of the wardrobe
+            Take out of the {sceneById(inRoom?.sceneId)?.noun ?? 'room'}
           </button>
         )}
-        {!editing && !confirmDelete && !wardrobePlaced && item.artSource !== 'photo-cutout' && item.objectKind && WARDROBE.anchors.some((a) => item.objectKind && a.accepts.includes(item.objectKind)) && (
+        {!editing && !confirmDelete && !wardrobePlaced && item.artSource !== 'photo-cutout' && homeScene && (
           <button type="button" className="link" onClick={() => void actions.placeInScene(id)}>
-            Put in the wardrobe
+            Put in the {homeScene.noun}
           </button>
         )}
 

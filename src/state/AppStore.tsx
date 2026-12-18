@@ -7,8 +7,11 @@ import type { BoutiqueRoom, CategoryId, Collectible, Collection, ID, ObjectKind,
 import { newId, nowISO } from '../domain/ids';
 import { layoutById, themeById } from '../domain/themes';
 import { firstFreeSlot, sanitize } from '../domain/arrangement';
-import { autoPlace, sceneById } from '../domain/scenes';
-import { createWardrobeDemo, createWardrobeRoom } from '../data/wardrobeDemo';
+import { autoPlace, SCENE_LIST, sceneById, sceneForKind } from '../domain/scenes';
+
+const orderScenes = (rooms: BoutiqueRoom[]) =>
+  [...rooms].sort((a, b) => SCENE_LIST.findIndex((s) => s.id === a.sceneId) - SCENE_LIST.findIndex((s) => s.id === b.sceneId));
+import { createSceneDemo, createSceneRoom } from '../data/sceneDemos';
 import type { Arrangement } from '../domain/arrangement';
 import { localRepository as repo } from '../data/repositories';
 import type { EncodedImage } from '../data/imageProcessing';
@@ -46,9 +49,10 @@ export interface AppState {
   collectibles: Collectible[];
   collections: Collection[];
   room: BoutiqueRoom | null;
-  /** The realistic wardrobe scene. */
-  wardrobe: BoutiqueRoom | null;
-  activeRoom: 'wardrobe' | 'boutique';
+  /** The realistic rooms (wardrobe, beauty room …), in SCENE_LIST order. */
+  scenes: BoutiqueRoom[];
+  /** A scene id, or 'boutique' for the illustrated shop. */
+  activeRoom: string;
   tab: Tab;
   sheet: Sheet;
   filter: LibraryFilter;
@@ -64,7 +68,7 @@ const initialState: AppState = {
   collectibles: [],
   collections: [],
   room: null,
-  wardrobe: null,
+  scenes: [],
   activeRoom: 'wardrobe',
   tab: 'home',
   sheet: null,
@@ -73,9 +77,9 @@ const initialState: AppState = {
 };
 
 type Action =
-  | { type: 'hydrated'; profile: UserProfile | null; collectibles: Collectible[]; collections: Collection[]; room: BoutiqueRoom | null; wardrobe: BoutiqueRoom | null }
-  | { type: 'wardrobe'; room: BoutiqueRoom | null }
-  | { type: 'activeRoom'; room: 'wardrobe' | 'boutique' }
+  | { type: 'hydrated'; profile: UserProfile | null; collectibles: Collectible[]; collections: Collection[]; room: BoutiqueRoom | null; scenes: BoutiqueRoom[] }
+  | { type: 'sceneRoom'; room: BoutiqueRoom }
+  | { type: 'activeRoom'; room: string }
   | { type: 'failed'; error: string }
   | { type: 'profile'; profile: UserProfile | null }
   | { type: 'collectibles'; collectibles: Collectible[] }
@@ -90,7 +94,7 @@ type Action =
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'hydrated':
-      return { ...state, status: 'ready', profile: action.profile, collectibles: action.collectibles, collections: action.collections, room: action.room, wardrobe: action.wardrobe };
+      return { ...state, status: 'ready', profile: action.profile, collectibles: action.collectibles, collections: action.collections, room: action.room, scenes: action.scenes };
     case 'failed':
       return { ...state, status: 'error', error: action.error };
     case 'profile':
@@ -101,8 +105,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, collections: action.collections };
     case 'room':
       return { ...state, room: action.room };
-    case 'wardrobe':
-      return { ...state, wardrobe: action.room };
+    case 'sceneRoom': {
+      const others = state.scenes.filter((r) => r.id !== action.room.id);
+      return { ...state, scenes: orderScenes([...others, action.room]) };
+    }
     case 'activeRoom':
       return { ...state, activeRoom: action.room };
     case 'tab':
@@ -143,19 +149,36 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
   const saveScene = async (room: BoutiqueRoom) => {
     const next = { ...room, updatedAt: nowISO() };
     await r.saveRoom(next);
-    dispatch({ type: 'wardrobe', room: next });
+    dispatch({ type: 'sceneRoom', room: next });
   };
 
-  /** Puts an item in the wardrobe if its kind belongs there. Returns true when placed. */
-  const autoPlaceInWardrobe = async (item: Collectible): Promise<boolean> => {
-    const w = get().wardrobe;
-    if (!w || !item.objectKind) return false;
-    const scene = sceneById(w.sceneId);
-    if (!scene) return false;
-    const spot = autoPlace(scene, item.objectKind, w.placements);
-    if (!spot) return false;
-    await saveScene({ ...w, placements: [...w.placements, { slotId: spot.anchorId, collectibleId: item.id, offset: spot.offset }] });
-    return true;
+  /** The realistic room this item is displayed in, if any. */
+  const roomHolding = (id: ID) => get().scenes.find((x) => x.placements.some((p) => p.collectibleId === id)) ?? null;
+  /** The realistic room that takes this kind of object. */
+  const roomForKind = (kind: Collectible['objectKind']) => {
+    const scene = sceneForKind(kind);
+    return scene ? get().scenes.find((x) => x.sceneId === scene.id) ?? null : null;
+  };
+  const nounOf = (room: BoutiqueRoom | null) => sceneById(room?.sceneId)?.noun ?? 'room';
+
+  /** Takes an item out of every realistic room it is in. */
+  const removeFromScenes = async (ids: Set<ID>) => {
+    for (const room of get().scenes) {
+      if (room.placements.some((p) => ids.has(p.collectibleId))) {
+        await saveScene({ ...room, placements: room.placements.filter((p) => !ids.has(p.collectibleId)) });
+      }
+    }
+  };
+
+  /** Puts an item in the room its kind belongs in. Returns that room's scene id, or null if there is no room or no space. */
+  const autoPlaceInScene = async (item: Collectible): Promise<string | null> => {
+    const room = roomForKind(item.objectKind);
+    const scene = sceneById(room?.sceneId);
+    if (!room || !scene || !item.objectKind) return null;
+    const spot = autoPlace(scene, item.objectKind, room.placements);
+    if (!spot) return null;
+    await saveScene({ ...room, placements: [...room.placements, { slotId: spot.anchorId, collectibleId: item.id, offset: spot.offset }] });
+    return scene.id;
   };
 
   const saveRoom = async (room: BoutiqueRoom) => {
@@ -169,18 +192,22 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
       try {
         const snap = await r.loadSnapshot();
         let collectibles = snap.collectibles;
-        let wardrobe = snap.rooms.find((x) => x.sceneId === 'wardrobe') ?? null;
-        // Existing boutiques from before the realistic direction get a wardrobe (with demo pieces in demo mode).
-        if (snap.profile?.onboarded && !wardrobe) {
-          if (snap.profile.demoMode) {
-            const demo = createWardrobeDemo(snap.profile.id);
-            await r.saveCollectibles(demo.items);
-            collectibles = [...collectibles, ...demo.items];
-            wardrobe = demo.room;
-          } else {
-            wardrobe = createWardrobeRoom(snap.profile.id);
+        const scenes: BoutiqueRoom[] = [];
+        for (const scene of SCENE_LIST) {
+          let room = snap.rooms.find((x) => x.sceneId === scene.id) ?? null;
+          // Boutiques made before a room existed get it now (with its sample pieces in demo mode).
+          if (snap.profile?.onboarded && !room) {
+            if (snap.profile.demoMode) {
+              const demo = createSceneDemo(scene.id, snap.profile.id);
+              await r.saveCollectibles(demo.items);
+              collectibles = [...collectibles, ...demo.items];
+              room = demo.room;
+            } else {
+              room = createSceneRoom(scene.id, snap.profile.id);
+            }
+            await r.saveRoom(room);
           }
-          await r.saveRoom(wardrobe);
+          if (room) scenes.push(room);
         }
         dispatch({
           type: 'hydrated',
@@ -188,7 +215,7 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
           collectibles: [...collectibles].sort(byNewest),
           collections: snap.collections,
           room: snap.rooms.find((x) => !x.sceneId) ?? null,
-          wardrobe,
+          scenes,
         });
       } catch (err) {
         dispatch({ type: 'failed', error: err instanceof Error ? err.message : 'Could not load your boutique.' });
@@ -198,18 +225,26 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
     completeOnboarding(input: { boutiqueName: string; themeId: ThemeId; interests: CategoryId[]; withSamples: boolean }) {
       return guarded(async () => {
         const profile = createProfile(input);
-        // Realistic direction: demo pieces live in the wardrobe; the illustrated shop starts empty.
-        let items: Collectible[] = [];
+        // Realistic direction: demo pieces live in the realistic rooms; the illustrated shop starts empty.
+        const items: Collectible[] = [];
         const collections: Collection[] = [];
-        let wardrobe = createWardrobeRoom(profile.id);
-        if (input.withSamples) ({ items, room: wardrobe } = createWardrobeDemo(profile.id));
+        const scenes: BoutiqueRoom[] = [];
+        for (const scene of SCENE_LIST) {
+          if (input.withSamples) {
+            const demo = createSceneDemo(scene.id, profile.id);
+            items.push(...demo.items);
+            scenes.push(demo.room);
+          } else {
+            scenes.push(createSceneRoom(scene.id, profile.id));
+          }
+        }
         const room = createRoom(profile.id, input.themeId);
         await r.saveCollectibles(items);
         await r.saveRoom(room);
-        await r.saveRoom(wardrobe);
+        for (const sr of scenes) await r.saveRoom(sr);
         await r.saveProfile(profile);
         void requestPersistentStorage();
-        dispatch({ type: 'hydrated', profile, collectibles: items.sort(byNewest), collections, room, wardrobe });
+        dispatch({ type: 'hydrated', profile, collectibles: items.sort(byNewest), collections, room, scenes });
         dispatch({ type: 'activeRoom', room: 'wardrobe' });
         dispatch({ type: 'tab', tab: 'home' });
       });
@@ -264,9 +299,7 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         if (s.room && s.room.placements.some((p) => p.collectibleId === id)) {
           await saveRoom({ ...s.room, placements: s.room.placements.filter((p) => p.collectibleId !== id) });
         }
-        if (s.wardrobe && s.wardrobe.placements.some((p) => p.collectibleId === id)) {
-          await saveScene({ ...s.wardrobe, placements: s.wardrobe.placements.filter((p) => p.collectibleId !== id) });
-        }
+        await removeFromScenes(new Set([id]));
         dispatch({ type: 'collections', collections: s.collections.map((cl) => touched.find((t) => t.id === cl.id) ?? cl) });
         await setCollectibles(get().collectibles.filter((c) => c.id !== id));
         dispatch({ type: 'sheet', sheet: null });
@@ -357,8 +390,8 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         await r.saveCollectibles([item]);
         await setCollectibles([item, ...get().collectibles]);
         let placed = false;
-        let inWardrobe = false;
-        if (input.ai && input.place) inWardrobe = await autoPlaceInWardrobe(item);
+        let inScene: string | null = null;
+        if (input.ai && input.place) inScene = await autoPlaceInScene(item);
         const room = get().room;
         if (input.place && room && !input.ai) {
           const a = { placements: room.placements, furniture: room.furniture };
@@ -368,8 +401,8 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
             placed = true;
           }
         }
-        if (inWardrobe) dispatch({ type: 'activeRoom', room: 'wardrobe' });
-        say(inWardrobe ? 'Saved and placed in your wardrobe.' : placed ? 'Saved and placed in your boutique.' : input.place ? 'Saved. Your shelves are full, so it waits in your collection.' : 'Saved to your collection.');
+        if (inScene) dispatch({ type: 'activeRoom', room: inScene });
+        say(inScene ? `Saved and placed in your ${sceneById(inScene)?.noun ?? 'room'}.` : placed ? 'Saved and placed in your boutique.' : input.place ? 'Saved. Your shelves are full, so it waits in your collection.' : 'Saved to your collection.');
         return id;
       } catch (err) {
         console.error(err);
@@ -434,9 +467,9 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         });
         if (oldAi) await r.deleteBlobs([oldAi]);
         const updated = get().collectibles.find((x) => x.id === id);
-        const w = get().wardrobe;
-        if (updated && w && !w.placements.some((p) => p.collectibleId === id)) {
-          if (await autoPlaceInWardrobe(updated)) say('Your replica is in the wardrobe.');
+        if (updated && !roomHolding(id)) {
+          const placedIn = await autoPlaceInScene(updated);
+          if (placedIn) say(`Your replica is in the ${sceneById(placedIn)?.noun ?? 'room'}.`);
         }
       });
     },
@@ -449,29 +482,28 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         const aiBlob = c.generatedImage?.kind === 'blob' ? c.generatedImage.blobId : null;
         await api.updateCollectible(id, { generatedImage: c.framedImage, artSource: 'photo-cutout', generationStatus: 'none' });
         if (aiBlob) await r.deleteBlobs([aiBlob]);
-        const w = get().wardrobe;
-        // A square photo can't hang on a rail, so it leaves the wardrobe.
-        if (w && w.placements.some((p) => p.collectibleId === id)) await saveScene({ ...w, placements: w.placements.filter((p) => p.collectibleId !== id) });
+        // A square photo can't hang on a rail or stand on a shelf, so it leaves its room.
+        await removeFromScenes(new Set([id]));
         say('Showing your photo again.');
       });
     },
 
-    /** Moves an item to a spot along a rail or shelf in the wardrobe. */
+    /** Moves an item to a spot along a rail, shelf or table in the room it is in. */
     moveInScene(id: ID, anchorId: string, offset: number) {
       return guarded(async () => {
-        const w = get().wardrobe;
-        if (!w) return;
-        const others = w.placements.filter((p) => p.collectibleId !== id);
-        await saveScene({ ...w, placements: [...others, { slotId: anchorId, collectibleId: id, offset }] });
+        const room = roomHolding(id);
+        if (!room) return;
+        const others = room.placements.filter((p) => p.collectibleId !== id);
+        await saveScene({ ...room, placements: [...others, { slotId: anchorId, collectibleId: id, offset }] });
       });
     },
 
     removeFromScene(id: ID) {
       return guarded(async () => {
-        const w = get().wardrobe;
-        if (!w) return;
-        await saveScene({ ...w, placements: w.placements.filter((p) => p.collectibleId !== id) });
-        say('Taken out of the wardrobe. It stays in your collection.');
+        const room = roomHolding(id);
+        if (!room) return;
+        await saveScene({ ...room, placements: room.placements.filter((p) => p.collectibleId !== id) });
+        say(`Taken out of the ${nounOf(room)}. It stays in your collection.`);
       });
     },
 
@@ -479,12 +511,13 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
       return guarded(async () => {
         const item = get().collectibles.find((c) => c.id === id);
         if (!item) return;
-        const ok = await autoPlaceInWardrobe(item);
-        say(ok ? 'Placed in your wardrobe.' : 'There’s no free spot for this in the wardrobe.');
+        const placedIn = await autoPlaceInScene(item);
+        if (placedIn) dispatch({ type: 'activeRoom', room: placedIn });
+        say(placedIn ? `Placed in your ${sceneById(placedIn)?.noun ?? 'room'}.` : `There’s no free spot for this in the ${nounOf(roomForKind(item.objectKind))}.`);
       });
     },
 
-    setActiveRoom: (room: 'wardrobe' | 'boutique') => dispatch({ type: 'activeRoom', room }),
+    setActiveRoom: (room: string) => dispatch({ type: 'activeRoom', room }),
 
     /** Saves the whole arrangement from the boutique editor in one write. */
     saveArrangement(a: Arrangement) {
@@ -572,7 +605,7 @@ export function createActions(get: () => AppState, dispatch: (a: Action) => void
         const collections = s.collections.map((cl) => ({ ...cl, collectibleIds: cl.collectibleIds.filter((x) => !sampleIds.has(x)) }));
         await r.saveCollections(collections);
         if (s.room) await saveRoom({ ...s.room, placements: s.room.placements.filter((p) => !sampleIds.has(p.collectibleId)) });
-        if (s.wardrobe) await saveScene({ ...s.wardrobe, placements: s.wardrobe.placements.filter((p) => !sampleIds.has(p.collectibleId)) });
+        await removeFromScenes(sampleIds);
         dispatch({ type: 'collections', collections });
         await setCollectibles(s.collectibles.filter((c) => !sampleIds.has(c.id)));
         if (s.profile) {
