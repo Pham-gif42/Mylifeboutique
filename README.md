@@ -9,8 +9,13 @@ Your real life, shrunk into a handcrafted 1:12 miniature world. Version 0.9: eve
   contact shadows, with the wardrobe frame drawn in front. Tap a piece to open it; drag it along the rail or
   between shelves (shoes can't go on the rail). Tapping is pixel-accurate, so overlapping clothes can each be picked.
   Eight demo pieces are code-rendered stand-ins (`tools/miniatures/`), labelled "Sample".
+- **Beauty room**: a vanity corner seen close up (80 × 100 cm) with an arched mirror, four glass shelves and a
+  marble-topped vanity. Perfumes and make-up stand on the vanity or the shelves, at 1:12 like everything else;
+  pieces further back look slightly smaller. Six code-rendered samples. Switch rooms with the chips on Home.
+- **Rooms are data**: each room is a template in `src/domain/scenes.ts` (artwork layers, anchors, what each anchor
+  accepts, capacity). A new piece goes to the room that takes its type; a new room is a template plus artwork.
 - **Replica pipeline**: photo → frame → type and real size → AI isolation (confirm) → AI 1:12 replica with an
-  automatic likeness check (colours and outline; one automatic retry) → memory → straight into the wardrobe.
+  automatic likeness check (colours and outline; one automatic retry) → memory → straight into the room for its type (clothes, bags and shoes: wardrobe; perfumes and make-up: beauty room).
   The original photo is always kept. Without AI connected, the photo is saved and the replica can be made later.
 - **AI clay miniatures** (Stage 5, off until connected): in Capture choose "Clay miniature"; asks consent once, sends
   only the framed square to our own server function, which calls OpenAI with a transparent background. Remake

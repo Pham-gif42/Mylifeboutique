@@ -19,9 +19,9 @@ import type { BackgroundId, BoutiqueScene, Composition, FormatId, RealisticScene
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-const defaultTitle = (t: TemplateId): string => {
+const defaultTitle = (t: TemplateId, roomNoun = 'wardrobe'): string => {
   if (t === 'favorites') return `My ${MONTHS[new Date().getMonth()]} favorites`;
-  if (t === 'boutique') return 'My little wardrobe';
+  if (t === 'boutique') return `My little ${roomNoun}`;
   return 'Little things that made me happy';
 };
 
@@ -37,6 +37,12 @@ export function SocialStudio() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
   const [template, setTemplate] = useState<TemplateId>('favorites');
+  // The realistic room to share: the one on screen, or else the first that holds something.
+  const shareRoom =
+    state.scenes.find((x) => x.sceneId === state.activeRoom && x.placements.length > 0) ??
+    state.scenes.find((x) => x.placements.length > 0) ??
+    null;
+  const shareScene = sceneById(shareRoom?.sceneId);
   const [format, setFormat] = useState<FormatId>('story');
   const [title, setTitle] = useState(defaultTitle('favorites'));
   const [titleEdited, setTitleEdited] = useState(false);
@@ -68,7 +74,7 @@ export function SocialStudio() {
 
   const chooseTemplate = (t: TemplateId) => {
     setTemplate(t);
-    if (!titleEdited) setTitle(defaultTitle(t));
+    if (!titleEdited) setTitle(defaultTitle(t, shareScene?.noun));
     if (t === 'happy' && picked.length < 5) setPicked(ordered.slice(0, 7).map((c) => c.id));
   };
 
@@ -97,9 +103,9 @@ export function SocialStudio() {
       let items: StudioItem[] = [];
       let scene: BoutiqueScene | null = null;
       let realistic: RealisticScene | null = null;
-      const wardrobeScene = sceneById(state.wardrobe?.sceneId);
-      if (template === 'boutique' && state.wardrobe && wardrobeScene && state.wardrobe.placements.length > 0) {
-        const room = state.wardrobe;
+      const wardrobeScene = shareScene;
+      if (template === 'boutique' && shareRoom && wardrobeScene) {
+        const room = shareRoom;
         const [back, front, hanger] = await Promise.all([
           loadDrawable(wardrobeScene.back),
           loadDrawable(wardrobeScene.front),
@@ -143,7 +149,7 @@ export function SocialStudio() {
     };
     // composition fields are listed individually
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template, format, title, background, showNames, signature, chosen.join('|'), state.collectibles, state.room, state.wardrobe, state.profile?.boutiqueName]);
+  }, [template, format, title, background, showNames, signature, chosen.join('|'), state.collectibles, state.room, shareRoom, state.profile?.boutiqueName]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -166,7 +172,7 @@ export function SocialStudio() {
 
   const { width, height } = FORMATS[format];
   const needsItems = template !== 'boutique';
-  const nothingToShow = needsItems ? chosen.length === 0 : (state.wardrobe?.placements.length ?? 0) + (state.room?.placements.length ?? 0) === 0;
+  const nothingToShow = needsItems ? chosen.length === 0 : !shareRoom && (state.room?.placements.length ?? 0) === 0;
 
   return (
     <div className="studio" role="dialog" aria-modal="true" aria-label="Social Studio">
@@ -193,7 +199,7 @@ export function SocialStudio() {
         />
         {nothingToShow && (
           <p className="studio-empty">
-            {needsItems ? 'Pick at least one treasure below.' : 'Your wardrobe is empty. Add a piece first.'}
+            {needsItems ? 'Pick at least one treasure below.' : 'Your rooms are empty. Add a piece first.'}
           </p>
         )}
       </div>

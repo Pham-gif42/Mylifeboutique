@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CategoryId, ObjectKind } from '../../domain/types';
 import { todayLocal } from '../../domain/ids';
-import { DEFAULT_SIZES, KIND_LABELS, WARDROBE } from '../../domain/scenes';
+import { DEFAULT_SIZES, KIND_LABELS, sceneForKind } from '../../domain/scenes';
 import { cropSquare, downscale, loadImage } from '../../data/imageProcessing';
 import type { CropRect, EncodedImage, LoadedImage } from '../../data/imageProcessing';
 import { useStore } from '../../state/AppStore';
@@ -24,7 +24,7 @@ const KIND_CATEGORY: Record<ObjectKind, CategoryId> = {
   dress: 'fashion', top: 'fashion', outerwear: 'fashion', bottoms: 'fashion', bag: 'fashion', shoes: 'fashion',
   bottle: 'beauty', cosmetic: 'beauty', book: 'books', drink: 'drinks', food: 'food', flowers: 'flowers', souvenir: 'travel',
 };
-const inWardrobe = (k: ObjectKind) => WARDROBE.anchors.some((a) => a.accepts.includes(k));
+const roomNoun = (k: ObjectKind) => sceneForKind(k)?.noun ?? null;
 
 interface Shot {
   img: EncodedImage;
@@ -210,8 +210,8 @@ export function CaptureScreen() {
       {step === 'choose' && (
         <>
           <p className="muted">
-            A dress, a handbag, your favourite shoes. One object, in good light, works best. It becomes a 1:12 miniature
-            replica for your wardrobe.
+            A dress, a handbag, a perfume, a lipstick. One object, in good light, works best. It becomes a 1:12 miniature
+            replica for your wardrobe or beauty room.
           </p>
           <div className="stack">
             <label className={`btn btn-primary btn-block file-btn${busy ? ' is-busy' : ''}`}>
@@ -268,7 +268,7 @@ export function CaptureScreen() {
               </label>
             </div>
             <p className="muted small">
-              Shown at 1:12, like a dollhouse. {inWardrobe(kind) ? 'This goes in your wardrobe.' : 'Rooms for this type are coming; it waits in your collection.'}
+              Shown at 1:12, like a dollhouse. {roomNoun(kind) ? `This goes in your ${roomNoun(kind)}.` : 'Rooms for this type are coming; it waits in your collection.'}
             </p>
           </fieldset>
           {!ai && (
@@ -391,8 +391,8 @@ export function CaptureScreen() {
             <span><strong>Favourite</strong></span>
           </label>
           <p className="muted small">
-            {replica && !useCutout && inWardrobe(kind)
-              ? 'It goes straight into your wardrobe. Drag it to move it.'
+            {replica && !useCutout && roomNoun(kind)
+              ? `It goes straight into your ${roomNoun(kind)}. Drag it to move it.`
               : 'It is saved in your collection with its original photo.'}
           </p>
           <Button type="submit" block disabled={Boolean(busy)}>{busy ?? 'Save treasure'}</Button>
