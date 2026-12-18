@@ -1,17 +1,21 @@
-// Asks for consent once, sends the framed photo to our server function, and returns the clay miniature.
+// Runs one AI step (isolate or replica) with permission first, progress, cancel and clear errors.
 
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../state/AppStore';
-import { AiError, makeMiniature } from '../../services/ai';
+import { AiError, runAiStep } from '../../services/ai';
+import type { AiStep } from '../../services/ai';
+import { trimTransparent } from '../../services/fidelity';
 import type { EncodedImage } from '../../data/imageProcessing';
 import { Button } from '../../ui/components/Button';
 
 type Phase = 'idle' | 'consent' | 'working' | 'error';
 
 export function MiniatureMaker(props: {
-  getFramed: () => Promise<Blob | null>;
+  getInput: () => Promise<Blob | null>;
+  step: AiStep;
   onResult: (img: EncodedImage) => void | Promise<void>;
-  label?: string;
+  label: string;
+  workingText?: string;
   autoStart?: boolean;
 }) {
   const { state, actions } = useStore();
@@ -28,18 +32,18 @@ export function MiniatureMaker(props: {
     const ctrl = new AbortController();
     abort.current = ctrl;
     try {
-      const framed = await props.getFramed();
-      if (!framed) throw new AiError('no_photo', 'This item has no photo to make a miniature from.');
+      const input = await props.getInput();
+      if (!input) throw new AiError('no_photo', 'This item has no photo to work from.');
       const device = await actions.aiDeviceId();
-      const res = await makeMiniature(framed, device, 'clay', ctrl.signal);
-      await props.onResult({ blob: res.blob, width: res.width, height: res.height });
+      const res = await runAiStep(input, device, props.step, ctrl.signal);
+      const trimmed = await trimTransparent(res.blob);
       setPhase('idle');
-      if (res.creditsUsed != null && res.creditsLimit != null) {
+      // Announce credits first, so any message from onResult (such as an automatic retry) stays visible.
+      if (props.step.mode === 'replica' && res.creditsUsed != null && res.creditsLimit != null) {
         const left = Math.max(0, res.creditsLimit - res.creditsUsed);
-        actions.toast(`Miniature ready. ${left} free ${left === 1 ? 'miniature' : 'miniatures'} left this month.`);
-      } else {
-        actions.toast('Your clay miniature is ready.');
+        actions.toast(`Replica ready. ${left} free ${left === 1 ? 'credit' : 'credits'} left this month.`);
       }
+      await props.onResult(trimmed);
     } catch (err) {
       if (err instanceof AiError && err.code === 'cancelled') {
         setPhase('idle');
@@ -63,11 +67,11 @@ export function MiniatureMaker(props: {
   if (phase === 'consent') {
     return (
       <div className="ai-box" role="group" aria-label="Allow AI processing">
-        <strong>Send this photo to make your miniature?</strong>
+        <strong>Send this photo to make your replica?</strong>
         <p className="muted small">
           Only the square you framed is sent, without location or other hidden data. It goes through the My Life Boutique
-          server to OpenAI, which turns it into a clay miniature. Under OpenAI’s API terms it isn’t used to train their
-          models by default. You can turn this off any time in Me.
+          server to OpenAI, which isolates the object and makes the miniature replica. Under OpenAI’s API terms it isn’t
+          used to train their models by default. You can turn this off any time in Me.
         </p>
         <div className="row">
           <Button
@@ -76,7 +80,7 @@ export function MiniatureMaker(props: {
               void run();
             }}
           >
-            Allow and make it
+            Allow and continue
           </Button>
           <Button variant="ghost" onClick={() => setPhase('idle')}>
             Not now
@@ -90,7 +94,7 @@ export function MiniatureMaker(props: {
     return (
       <div className="ai-box ai-working" role="status" aria-live="polite">
         <span className="ai-shimmer" aria-hidden="true" />
-        <strong>Shaping your miniature…</strong>
+        <strong>{props.workingText ?? 'Working…'}</strong>
         <span className="muted small">This usually takes under a minute.</span>
         <Button variant="ghost" onClick={() => abort.current?.abort()}>
           Cancel
@@ -107,7 +111,7 @@ export function MiniatureMaker(props: {
         </p>
       )}
       <Button icon="brush" onClick={start}>
-        {phase === 'error' ? 'Try again' : (props.label ?? 'Make clay miniature')}
+        {phase === 'error' ? 'Try again' : props.label}
       </Button>
     </div>
   );

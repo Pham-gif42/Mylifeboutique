@@ -7,11 +7,17 @@ import { Button, Chip, IconButton } from '../../ui/components/Button';
 import { Sheet } from '../../ui/components/Sheet';
 import { MiniatureImage } from '../../ui/components/MiniatureImage';
 import { BoutiqueStage } from '../boutique/BoutiqueStage';
+import { MiniatureScene } from '../scene/MiniatureScene';
+import { sceneById } from '../../domain/scenes';
 
 export function HomeScreen() {
   const { state, actions } = useStore();
-  const { profile, room, collectibles } = state;
+  const { profile, room, wardrobe, collectibles } = state;
   if (!profile || !room) return null;
+  const scene = sceneById(wardrobe?.sceneId);
+  const showWardrobe = state.activeRoom === 'wardrobe' && wardrobe && scene;
+  // The illustrated shop is only offered when it holds something.
+  const hasBoutique = room.placements.length > 0;
 
   const recent = collectibles.slice(0, 8);
   const usedCategories = CATEGORIES.filter((c) => collectibles.some((i) => i.category === c.id));
@@ -27,13 +33,42 @@ export function HomeScreen() {
           <h1 className="display">{profile.boutiqueName}</h1>
         </div>
         <div className="home-actions">
-          <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
-            Arrange
-          </Button>
+          {!showWardrobe && (
+            <Button variant="secondary" icon="shelf" onClick={() => actions.openSheet({ type: 'editor' })}>
+              Arrange
+            </Button>
+          )}
           <IconButton icon="share" label="Share" onClick={() => actions.openSheet({ type: 'studio' })} />
         </div>
       </header>
 
+      {hasBoutique && wardrobe && (
+        <div className="room-switch" role="group" aria-label="Rooms">
+          <Chip label="Wardrobe" selected={state.activeRoom === 'wardrobe'} onClick={() => actions.setActiveRoom('wardrobe')} />
+          <Chip label="Little boutique" selected={state.activeRoom === 'boutique'} onClick={() => actions.setActiveRoom('boutique')} />
+        </div>
+      )}
+
+      {showWardrobe ? (
+        <section className="scene-wrap reveal" aria-label="Your wardrobe">
+          <MiniatureScene
+            scene={scene}
+            room={wardrobe}
+            collectibles={collectibles}
+            onSelect={(id) => actions.openSheet({ type: 'collectible', id })}
+            onMove={(id, anchorId, offset) => void actions.moveInScene(id, anchorId, offset)}
+            onReject={actions.toast}
+          />
+          <p className="scene-hint">Tap a piece to open it. Drag to move it along the rail or between shelves.</p>
+          {wardrobe.placements.length === 0 && (
+            <div className="stage-empty">
+              <p className="display-sm">Your wardrobe is waiting</p>
+              <p className="muted small">Photograph a dress, a bag or your favourite shoes to begin.</p>
+              <Button icon="capture" onClick={() => actions.go('capture')}>Capture</Button>
+            </div>
+          )}
+        </section>
+      ) : (
       <section className="stage-wrap reveal" aria-label="Your boutique">
         <BoutiqueStage
           room={room}
@@ -55,10 +90,11 @@ export function HomeScreen() {
           </div>
         )}
       </section>
+      )}
 
       {hasSamples && (
         <p className="notice">
-          Items marked <strong>Sample</strong> are example drawings, not AI results.{' '}
+          Pieces marked <strong>Sample</strong> are demo renders, not replicas of your things.{' '}
           <button type="button" className="link" onClick={() => actions.go('profile')}>Manage samples</button>
         </p>
       )}

@@ -1,9 +1,17 @@
 # My Life Boutique
 
-Your personality, in a little world. Version 0.9: everything except accounts/friends (Stage 9). AI miniatures (Stage 5) are built and switch on when you connect them: see docs/connect-ai.md.
+Your real life, shrunk into a handcrafted 1:12 miniature world. Version 0.9: everything except accounts/friends (Stage 9). AI miniatures (Stage 5) are built and switch on when you connect them: see docs/connect-ai.md.
 
 ## What works now
 
+- **Realistic wardrobe** (new direction): an oak wardrobe with a brass rail, bag shelf, shoe shelf and wardrobe
+  floor. Every piece is its own transparent image placed by anchor, real-world size at 1:12, depth, cast and
+  contact shadows, with the wardrobe frame drawn in front. Tap a piece to open it; drag it along the rail or
+  between shelves (shoes can't go on the rail). Tapping is pixel-accurate, so overlapping clothes can each be picked.
+  Eight demo pieces are code-rendered stand-ins (`tools/miniatures/`), labelled "Sample".
+- **Replica pipeline**: photo → frame → type and real size → AI isolation (confirm) → AI 1:12 replica with an
+  automatic likeness check (colours and outline; one automatic retry) → memory → straight into the wardrobe.
+  The original photo is always kept. Without AI connected, the photo is saved and the replica can be made later.
 - **AI clay miniatures** (Stage 5, off until connected): in Capture choose "Clay miniature"; asks consent once, sends
   only the framed square to our own server function, which calls OpenAI with a transparent background. Remake
   or go back to the photo from any item. Free monthly limit per device plus an overall monthly cost cap; failed

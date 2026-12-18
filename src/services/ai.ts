@@ -27,14 +27,18 @@ export class AiError extends Error {
 
 const TIMEOUT_MS = 150_000;
 
-export async function makeMiniature(framed: Blob, deviceId: string, style: 'clay', signal?: AbortSignal): Promise<AiResult> {
-  if (!aiAvailable()) throw new AiError('not_configured', 'AI miniatures are not set up yet.');
+export type AiStep = { mode: 'isolate' } | { mode: 'replica'; kind: string };
+
+/** Runs one AI step on our server: isolate the object, or make the realistic 1:12 replica. */
+export async function runAiStep(input: Blob, deviceId: string, step: AiStep, signal?: AbortSignal): Promise<AiResult> {
+  if (!aiAvailable()) throw new AiError('not_configured', 'AI replicas are not set up yet.');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    throw new AiError('offline', 'You’re offline. Connect to the internet to make a miniature.');
+    throw new AiError('offline', 'You’re offline. Connect to the internet to make a replica.');
   }
   const form = new FormData();
-  form.append('image', framed, 'object.jpg');
-  form.append('style', style);
+  form.append('image', input, input.type === 'image/png' ? 'object.png' : 'object.jpg');
+  form.append('mode', step.mode);
+  if (step.mode === 'replica') form.append('kind', step.kind);
   form.append('device', deviceId);
 
   const timeout = new AbortController();
@@ -51,7 +55,7 @@ export async function makeMiniature(framed: Blob, deviceId: string, style: 'clay
     });
   } catch {
     if (signal?.aborted) throw new AiError('cancelled', 'Cancelled.');
-    throw new AiError('network', 'The miniature service could not be reached. Check your connection and try again.');
+    throw new AiError('network', 'The replica service could not be reached. Check your connection and try again.');
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
@@ -66,6 +70,6 @@ export async function makeMiniature(framed: Blob, deviceId: string, style: 'clay
     throw new AiError(body.code ?? `http_${res.status}`, body.message ?? 'Something went wrong. Please try again.');
   }
   const blob = await res.blob();
-  if (!blob.size || !blob.type.startsWith('image/')) throw new AiError('empty', 'No miniature came back. Please try again.');
+  if (!blob.size || !blob.type.startsWith('image/')) throw new AiError('empty', 'No picture came back. Please try again.');
   return { blob, width: 1024, height: 1024, creditsUsed: num('x-credits-used'), creditsLimit: num('x-credits-limit') };
 }

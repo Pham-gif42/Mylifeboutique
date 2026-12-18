@@ -2,6 +2,7 @@
 // The preview and the exported image use this same code, so what you see is what you share.
 
 import type { BoutiqueRoom, RoomLayout } from '../../domain/types';
+import type { ObjectBox } from '../../domain/scenes';
 import type { Drawable } from './images';
 import { BODY_FONT, DISPLAY_FONT } from './images';
 
@@ -17,7 +18,7 @@ export const FORMATS: Record<FormatId, { label: string; width: number; height: n
 
 export const TEMPLATES: Record<TemplateId, { label: string; maxItems: number }> = {
   favorites: { label: 'Monthly favorites', maxItems: 6 },
-  boutique: { label: 'My little boutique', maxItems: 0 },
+  boutique: { label: 'My wardrobe', maxItems: 0 },
   happy: { label: 'Little things', maxItems: 9 },
 };
 
@@ -47,6 +48,15 @@ export interface Composition {
   background: BackgroundId;
   showNames: boolean;
   signature: boolean;
+}
+
+/** A realistic room (e.g. the wardrobe): artwork layers plus each object's laid-out box. */
+export interface RealisticScene {
+  back: Drawable;
+  front: Drawable;
+  hanger: Drawable | null;
+  aspect: number; // width / height of the room artwork
+  objects: { item: StudioItem; box: ObjectBox }[];
 }
 
 export interface BoutiqueScene {
@@ -279,11 +289,47 @@ function boutique(ctx: CanvasRenderingContext2D, c: Composition, w: number, h: n
   ctx.drawImage(scene.front, sx, sy, sw, sh);
 }
 
+function realistic(ctx: CanvasRenderingContext2D, c: Composition, w: number, h: number, scene: RealisticScene) {
+  const titleBottom = drawTitle(ctx, c, w, c.format === 'square' ? 110 : 150);
+  const top = titleBottom + 40;
+  const bottom = h - (c.signature ? 110 : 50);
+  const sh = Math.min(bottom - top, (w - 80) / scene.aspect);
+  const sw = sh * scene.aspect;
+  const sx = (w - sw) / 2;
+  const sy = top + (bottom - top - sh) / 2;
+  ctx.save();
+  roundRect(ctx, sx, sy, sw, sh, 28);
+  ctx.clip();
+  ctx.drawImage(scene.back, sx, sy, sw, sh);
+  const X = (p: number) => sx + (p / 100) * sw;
+  const Y = (p: number) => sy + (p / 100) * sh;
+  for (const { item, box } of scene.objects) {
+    if (!item.image) continue;
+    const hanging = Boolean(box.hanger);
+    ctx.save();
+    ctx.filter = `brightness(${box.shade})`;
+    // cast shadow on the back panel, light from the upper left (same as the app)
+    ctx.shadowColor = hanging ? 'rgba(50,32,20,0.34)' : 'rgba(50,32,20,0.3)';
+    ctx.shadowBlur = hanging ? sw * 0.012 : sw * 0.006;
+    ctx.shadowOffsetX = hanging ? sw * 0.012 : sw * 0.005;
+    ctx.shadowOffsetY = hanging ? sw * 0.016 : sw * 0.004;
+    ctx.drawImage(item.image, X(box.left), Y(box.top), (box.width / 100) * sw, (box.height / 100) * sh);
+    if (box.hanger && scene.hanger) {
+      ctx.shadowBlur = sw * 0.005;
+      ctx.drawImage(scene.hanger, X(box.hanger.left), Y(box.hanger.top), (box.hanger.width / 100) * sw, (box.hanger.height / 100) * sh);
+    }
+    ctx.restore();
+  }
+  ctx.drawImage(scene.front, sx, sy, sw, sh);
+  ctx.restore();
+}
+
 export function renderComposition(
   canvas: HTMLCanvasElement,
   c: Composition,
   items: StudioItem[],
   scene: BoutiqueScene | null,
+  realisticScene: RealisticScene | null = null,
 ) {
   const { width: w, height: h } = FORMATS[c.format];
   if (canvas.width !== w) canvas.width = w;
@@ -294,6 +340,7 @@ export function renderComposition(
   background(ctx, w, h, c.background);
   if (c.template === 'favorites') favorites(ctx, c, w, h, items);
   else if (c.template === 'happy') happy(ctx, c, w, h, items);
+  else if (realisticScene) realistic(ctx, c, w, h, realisticScene);
   else if (scene) boutique(ctx, c, w, h, scene);
   if (c.signature) drawSignature(ctx, w, h);
 }

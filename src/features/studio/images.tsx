@@ -28,6 +28,8 @@ function loadFromUrl(url: string, revoke = false): Promise<Drawable> {
   });
 }
 
+export const loadDrawable = (url: string) => loadFromUrl(url);
+
 export function svgToImage(markup: string): Promise<Drawable> {
   return loadFromUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`);
 }
@@ -37,12 +39,19 @@ const cache = new Map<string, Promise<Drawable | null>>();
 /** The picture of a collectible: its illustration, or its framed photo. Null if it has none. */
 export function collectibleImage(item: Collectible): Promise<Drawable | null> {
   const ref = item.generatedImage ?? item.originalImage;
-  const key = ref ? (ref.kind === 'builtin' ? `art:${ref.assetId}` : `blob:${ref.blobId}`) : `none:${item.id}`;
+  const key = ref
+    ? ref.kind === 'builtin'
+      ? `art:${ref.assetId}`
+      : ref.kind === 'asset'
+        ? `asset:${ref.src}`
+        : `blob:${ref.blobId}`
+    : `none:${item.id}`;
   const hit = cache.get(key);
   if (hit) return hit;
   let job: Promise<Drawable | null>;
   if (!ref) job = Promise.resolve(null);
   else if (ref.kind === 'builtin') job = svgToImage(renderToStaticMarkup(<SampleArtStandalone assetId={ref.assetId} />));
+  else if (ref.kind === 'asset') job = loadFromUrl(ref.src);
   else
     job = localRepository.getBlob(ref.blobId).then((stored) =>
       stored ? loadFromUrl(URL.createObjectURL(stored.blob), true) : null,

@@ -19,7 +19,30 @@ export type CategoryId =
   | 'gifts'
   | 'memories';
 
-export type StyleId = 'clay' | 'watercolor' | 'premium3d' | 'sticker';
+export type StyleId = 'clay' | 'watercolor' | 'premium3d' | 'sticker' | 'replica';
+
+/** What a real-world object is, which decides where it can go and how big it is. */
+export type ObjectKind =
+  | 'dress'
+  | 'top'
+  | 'outerwear'
+  | 'bottoms'
+  | 'bag'
+  | 'shoes'
+  | 'bottle'
+  | 'cosmetic'
+  | 'book'
+  | 'drink'
+  | 'food'
+  | 'flowers'
+  | 'souvenir';
+
+/** Real-world size in centimetres; miniatures are drawn at 1:12 from this. */
+export interface RealSize {
+  heightCm: number;
+  widthCm: number;
+  source: 'user' | 'ai' | 'default';
+}
 
 export type GenerationStatus = 'none' | 'queued' | 'generating' | 'done' | 'failed';
 
@@ -29,6 +52,7 @@ export type ArtSource = 'sample' | 'ai' | 'photo-cutout';
 /** An image is either a built-in illustration or a Blob stored in the `blobs` store. */
 export type ImageRef =
   | { kind: 'builtin'; assetId: string }
+  | { kind: 'asset'; src: string; width: number; height: number }
   | { kind: 'blob'; blobId: ID; width: number; height: number; mime: string };
 
 export interface StoredBlob {
@@ -69,6 +93,10 @@ export interface Collectible {
   generatedImage?: ImageRef;
   /** The square the user framed; the input for AI miniatures. */
   framedImage?: ImageRef;
+  /** The object isolated from its photo (transparent), before the miniature is made. */
+  isolatedImage?: ImageRef;
+  objectKind?: ObjectKind;
+  realSize?: RealSize;
   artSource: ArtSource;
   style: StyleId;
   generationStatus: GenerationStatus;
@@ -103,8 +131,11 @@ export interface FurnitureConfig {
 }
 
 export interface Placement {
+  /** Slot id (illustrated boutique) or anchor id (realistic scenes). */
   slotId: string;
   collectibleId: ID;
+  /** Position along a rail or shelf, 0 (left) to 1 (right). Realistic scenes only. */
+  offset?: number;
 }
 
 export interface BoutiqueRoom {
@@ -113,6 +144,8 @@ export interface BoutiqueRoom {
   name: string;
   /** Points at a layout template that defines the room's slots. */
   layoutId: string;
+  /** Set for realistic rooms: the scene template with typed anchors. */
+  sceneId?: string;
   themeId: ThemeId;
   furniture: FurnitureConfig;
   placements: Placement[];
