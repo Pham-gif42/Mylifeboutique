@@ -36,6 +36,7 @@ export function MiniatureImage({ item, badge = true }: { item: Collectible; badg
   return (
     <div className="mini">
       {img?.kind === 'builtin' && <SampleArt assetId={img.assetId} title={item.name} />}
+      {img?.kind === 'asset' && <img src={img.src} alt={item.name} draggable={false} className="mini-asset" />}
       {img?.kind === 'blob' && url && item.artSource === 'photo-cutout' && (
         <div className="cutout">
           <img src={url} alt={item.name} draggable={false} />

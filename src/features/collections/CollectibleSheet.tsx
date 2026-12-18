@@ -9,6 +9,8 @@ import { MiniatureImage, useImageUrl } from '../../ui/components/MiniatureImage'
 import { Icon } from '../../ui/components/Icon';
 import { MiniatureMaker } from '../ai/MiniatureMaker';
 import { aiAvailable } from '../../services/ai';
+import { KIND_LABELS, WARDROBE } from '../../domain/scenes';
+import type { ObjectKind } from '../../domain/types';
 
 export function CollectibleSheet({ id }: { id: string }) {
   const { state, actions } = useStore();
@@ -20,10 +22,12 @@ export function CollectibleSheet({ id }: { id: string }) {
   const [draftCategory, setDraftCategory] = useState<CategoryId>(item?.category ?? 'memories');
   const [draftDate, setDraftDate] = useState(item?.collectedOn ?? todayLocal());
   const [draftPlace, setDraftPlace] = useState(item?.location?.label ?? '');
+  const [draftKind, setDraftKind] = useState<ObjectKind | undefined>(item?.objectKind);
   const photoUrl = useImageUrl(item?.originalImage);
 
   if (!item) return null;
   const placed = state.room?.placements.some((p) => p.collectibleId === id) ?? false;
+  const wardrobePlaced = state.wardrobe?.placements.some((p) => p.collectibleId === id) ?? false;
 
   return (
     <Sheet title={item.name} onClose={actions.closeSheet}>
@@ -51,7 +55,8 @@ export function CollectibleSheet({ id }: { id: string }) {
               <Icon name="pin" size={14} /> {item.location.label}
             </span>
           )}
-          {item.artSource === 'ai' && <span className="pill">Clay miniature · AI</span>}
+          {item.objectKind && <span className="pill">{KIND_LABELS[item.objectKind]}</span>}
+          {item.artSource === 'ai' && <span className="pill">1:12 replica · AI</span>}
           <span className="pill">Private</span>
           <IconButton
             icon={item.favorite ? 'heart-filled' : 'heart'}
@@ -73,6 +78,7 @@ export function CollectibleSheet({ id }: { id: string }) {
                 category: draftCategory,
                 collectedOn: draftDate || item.collectedOn,
                 location: place ? { ...item.location, label: place } : undefined,
+                objectKind: draftKind,
               });
               setEditing(false);
             }}
@@ -81,6 +87,14 @@ export function CollectibleSheet({ id }: { id: string }) {
               <span className="field-label">Name</span>
               <input className="input" value={draftName} maxLength={60} onChange={(e) => setDraftName(e.target.value)} />
             </label>
+            <fieldset className="field">
+              <legend className="field-label">Type</legend>
+              <div className="chips">
+                {(Object.keys(KIND_LABELS) as ObjectKind[]).map((k) => (
+                  <Chip key={k} label={KIND_LABELS[k]} selected={draftKind === k} onClick={() => setDraftKind(k)} />
+                ))}
+              </div>
+            </fieldset>
             <fieldset className="field">
               <legend className="field-label">Category</legend>
               <div className="chips">
@@ -135,11 +149,18 @@ export function CollectibleSheet({ id }: { id: string }) {
 
         {!editing && !confirmDelete && aiAvailable() && (item.artSource === 'photo-cutout' || item.artSource === 'ai') && (
           <div className="ai-detail">
-            <MiniatureMaker
-              label={item.artSource === 'ai' ? 'Make another version' : 'Make clay miniature'}
-              getFramed={() => actions.framedBlobFor(id)}
-              onResult={(img) => actions.applyMiniature(id, img)}
-            />
+            {item.objectKind ? (
+              <MiniatureMaker
+                key={`${item.id}-${item.updatedAt}`}
+                step={{ mode: 'replica', kind: item.objectKind }}
+                label={item.artSource === 'ai' ? 'Make another version' : 'Make miniature replica'}
+                workingText="Crafting your miniature replica…"
+                getInput={() => actions.replicaInputFor(id)}
+                onResult={(img) => actions.applyMiniature(id, img)}
+              />
+            ) : (
+              <p className="muted small">Choose what this is (Edit → Type) to make a miniature replica.</p>
+            )}
             {item.artSource === 'ai' && item.framedImage && (
               <button type="button" className="link" onClick={() => void actions.showFramedPhoto(id)}>
                 Use my photo instead
@@ -148,12 +169,24 @@ export function CollectibleSheet({ id }: { id: string }) {
           </div>
         )}
 
+        {!editing && !confirmDelete && wardrobePlaced && (
+          <button type="button" className="link" onClick={() => void actions.removeFromScene(id)}>
+            Take out of the wardrobe
+          </button>
+        )}
+        {!editing && !confirmDelete && !wardrobePlaced && item.artSource !== 'photo-cutout' && item.objectKind && WARDROBE.anchors.some((a) => item.objectKind && a.accepts.includes(item.objectKind)) && (
+          <button type="button" className="link" onClick={() => void actions.placeInScene(id)}>
+            Put in the wardrobe
+          </button>
+        )}
+
         {!editing && !confirmDelete && (
           <div className="actions-grid">
             {placed ? (
               <Button variant="secondary" icon="shelf" onClick={() => void actions.removeFromBoutique(id)}>Take off shelf</Button>
             ) : (
-              <Button icon="shelf" onClick={() => void actions.placeInBoutique(id)}>Place in boutique</Button>
+              // Realistic pieces live in realistic rooms, never on the illustrated shelves.
+              !item.objectKind && <Button icon="shelf" onClick={() => void actions.placeInBoutique(id)}>Place in boutique</Button>
             )}
             <Button
               variant="secondary"
@@ -164,6 +197,7 @@ export function CollectibleSheet({ id }: { id: string }) {
                 setDraftCategory(item.category);
                 setDraftDate(item.collectedOn);
                 setDraftPlace(item.location?.label ?? '');
+                setDraftKind(item.objectKind);
                 setEditing(true);
               }}
             >
